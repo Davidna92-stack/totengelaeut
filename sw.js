@@ -1,7 +1,7 @@
 // Hält eine Kopie des Spiels bereit, damit es auch ohne Netz startet. Neue Fassungen haben Vorrang.
-const C = 'totengelaeut';
+const C = 'totengelaeut-5'; // neue Stimmen: alter Vorrat wird beim Start gelöscht
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== C).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   if (e.request.url.endsWith('.mp3')) return e.respondWith(caches.match(e.request).then(h => h || fetch(e.request).then(r => { if (r.ok) { const k = r.clone(); caches.open(C).then(c => c.put(e.request, k)); } return r; })));

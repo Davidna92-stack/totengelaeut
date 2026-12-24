@@ -10,7 +10,8 @@ G.phase2 = a => { const m = a.m; a.ph2 = 1; a.atk = null; a.stun = a.open = a.fr
 /* ---------- Luft: jede Gegend hat ihre eigene ---------- */
 { const t0 = Content.tick; Content.tick = dt => { t0(dt); const p = G.p, c = G.cam; if (!p || G.mode === 'title' || G.mode === 'menu') return; const R = (n, f) => { let k = n * dt; while (k > 0) { if (Math.random() < k) f(); k--; } }, um = r => [c.x + rnd(-r, r), c.z + rnd(-r, r)], d = World.dun[G.zone];
   if (d) { const y = () => rnd(.2, 3.6);
-    if (d.deko === 'glut') R(26, () => { const [x, z] = um(9); G.part({ x, y: rnd(0, 1.5), z, vx: rnd(-.3, .3), vy: rnd(.5, 1.5), vz: rnd(-.3, .3), s: .028, r: 2.6, g: .9, b: .15, life: rnd(1.4, 3), soft: 1 }); });
+    if (d.deko === 'glut' || d.deko === 'hort') R(26, () => { const [x, z] = um(9); G.part({ x, y: rnd(0, 1.5), z, vx: rnd(-.3, .3), vy: rnd(.5, 1.5), vz: rnd(-.3, .3), s: .028, r: 2.6, g: .9, b: .15, life: rnd(1.4, 3), soft: 1 }); });
+    else if (d.deko === 'gold') R(20, () => { const [x, z] = um(9); G.part({ x, y: y(), z, vx: rnd(-.1, .1), vy: rnd(-.12, -.02), vz: rnd(-.1, .1), s: .026, r: 2.2, g: 1.6, b: .5, life: 4, soft: 1 }); });
     else if (d.deko === 'eis') R(22, () => { const [x, z] = um(9); G.part({ x, y: rnd(2, 4.4), z, vx: rnd(-.2, .2), vy: -.45, vz: rnd(-.2, .2), s: .030, r: .75, g: .9, b: 1.1, life: 4, soft: 1 }); });
     else if (d.deko === 'wurzel') R(12, () => { const [x, z] = um(9); G.part({ x, y: y(), z, vx: rnd(-.15, .15), vy: rnd(.02, .2), vz: rnd(-.15, .15), s: .034, r: .35, g: 1.2, b: .45, life: 4, soft: 1 }); });
     else if (d.deko === 'meer') R(14, () => { const [x, z] = um(9); G.part({ x, y: rnd(0, 2), z, vx: 0, vy: rnd(.3, .7), vz: 0, s: .032, r: .35, g: .95, b: .85, life: 3, soft: 1 }); });
