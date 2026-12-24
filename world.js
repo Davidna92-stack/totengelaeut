@@ -4,7 +4,8 @@
 const SIZE = 512, HN = 257, CELL = 2;
 const P = { // named places
   start: [-194, 174], farm: [-112, 124], town: [0, 95], lake: [25, -35], reed: [168, 28], tower: [-120, -62], hunter: [-62, -130], ridge: [-20, -196],
-  bandit: [96, -142], mine: [176, -158], grave: [114, 160], circle: [-194, -112], gloam: [-178, 18], culvert: [0, 139.5], dock: [12, 33], abbey: [25, -35]
+  bandit: [96, -142], mine: [176, -158], grave: [114, 160], circle: [-194, -112], gloam: [-178, 18], culvert: [0, 139.5], dock: [12, 33], abbey: [25, -35],
+  dorn: [-66, 170], pfahl: [184, 62], koehler: [1, -134], steg: [-36, -40], habicht: [-128, -140], kapelle: [158, 170], asche: [12, -177], weide: [112, -14]
 };
 const ROADS = [
   { w: 2.6, p: [[-206, 188], [-194, 174], [-172, 152], [-142, 134], [-118, 108], [-82, 104], [-60, 95], [-44, 95], [0, 95], [44, 95], [62, 95], [82, 98], [104, 124], [114, 150]] },
@@ -14,10 +15,20 @@ const ROADS = [
   { w: 1.8, p: [[82, 98], [108, 72], [136, 48], [146, 28], [160, 28]] },
   { w: 1.5, p: [[172, 10], [176, -40], [162, -92], [166, -132], [170, -150]] },
   { w: 1.4, p: [[-112, -48], [-154, -82], [-190, -110]] },
-  { w: 1.6, p: [[12, 95], [30, 95], [44, 95], [56, 78], [48, 52], [12, 40], [12, 26]] }
+  { w: 1.6, p: [[12, 95], [30, 95], [44, 95], [56, 78], [48, 52], [12, 40], [12, 26]] },
+  // Wege zu den neuen Orten
+  { w: 1.4, p: [[-60, 95], [-62, 104], [-72, 122], [-74, 146], [-68, 160]] },
+  { w: 1.1, p: [[-10, -118], [-4, -126]] },
+  { w: 1.2, p: [[-96, -22], [-74, -30], [-54, -35], [-42, -37]] },
+  { w: 1.3, p: [[136, 48], [154, 58], [172, 61]] },
+  { w: 1.1, p: [[104, 124], [99, 138], [93, 149]] },
+  { w: 1.3, p: [[-154, -82], [-148, -106], [-132, -127]] },
+  { w: 1.2, p: [[114, 150], [134, 151], [150, 157], [157, 162]] },
+  { w: 1.1, p: [[48, 52], [49, 38]] }
 ];
 const FLATS = [ // x,z,radius,height,falloff
-  [0, 95, 48, 4.2, 16], [-112, 126, 22, 7, 16], [114, 162, 17, 8.5, 14], [-120, -62, 15, 25, 30], [-62, -130, 9, 13, 14], [-20, -198, 19, 36, 26], [96, -142, 15, 15, 14], [176, -150, 10, 17, 14], [-194, -112, 13, 15, 14], [-190, 171, 13, 12, 14], [168, 28, 16, 1.0, 14]
+  [0, 95, 48, 4.2, 16], [-112, 126, 22, 7, 16], [114, 162, 17, 8.5, 14], [-120, -62, 15, 25, 30], [-62, -130, 9, 13, 14], [-20, -198, 19, 36, 26], [96, -142, 15, 15, 14], [176, -150, 10, 17, 14], [-194, -112, 13, 15, 14], [-190, 171, 13, 12, 14], [168, 28, 16, 1.0, 14],
+  [-66, 170, 19, 6.2, 14], [0, -135, 12, 14.6, 10], [-36, -41, 8, 3, 9], [184, 61, 15, 1.1, 12], [89, 153, 9, 6.6, 10], [-128, -140, 16, 18.4, 14], [158, 170, 10, 8.6, 10], [62, 181, 10, 3.6, 10], [52, 30, 6.5, 4.8, 8], [60, -133, 9, 15, 9], [-163, -100, 8, 17.6, 8], [12, -177, 11, 26, 14], [32, -152, 10, 17, 10], [112, -14, 7, 7.3, 10]
 ];
 
 const World = {
@@ -381,9 +392,12 @@ function buildDungeons() {
     z.mesh = b.build(); z.statics = [{ mesh: z.mesh }]; World.dun[id] = z;
   }
 }
+/* Zusatzinhalt aus content.js; fehlt die Datei, läuft die Welt ohne ihn */
+const inhalt = n => { if (typeof Content !== 'undefined' && Content[n]) Content[n](); };
 World.build = function* () {
-  yield 'Stoffe, Stein und Holz entstehen'; yield* GLX.textures(); makeMeshes(); yield 'Hügel werden aufgeworfen'; buildTerrain(); yield 'Karrow wird gebaut'; buildTown(); yield 'Wege werden getreten'; buildPlaces(); yield 'Wälder wachsen'; scatter(); yield 'Grüfte werden gegraben'; buildDungeons(); yield 'Pfade werden erkundet'; World.buildNav();
+  yield 'Stoffe, Stein und Holz entstehen'; yield* GLX.textures(); makeMeshes(); inhalt('meshes'); yield 'Hügel werden aufgeworfen'; buildTerrain(); yield 'Karrow wird gebaut'; buildTown(); yield 'Wege werden getreten'; buildPlaces(); inhalt('places'); yield 'Wälder wachsen'; scatter(); inhalt('scatter'); yield 'Grüfte werden gegraben'; buildDungeons(); yield 'Pfade werden erkundet'; World.buildNav();
   yield 'Die Leute wachen auf'; yield* warmBodies();
   { const b = new MB(); b.mat(MAT.cloth, 0xffffff); b.wing(); Mesh.wing = b.build(); }
   World.boomW = { x: -44, z: 92, ry: -Math.PI / 2, col: World.obb(-43.5, 95, .6, 6, 0, 0, 7) }; World.boomE = { x: 44, z: 92, ry: -Math.PI / 2, col: World.obb(43.5, 95, .6, 6, 0, 0, 7) }; World.grateCol = World.obb(World.drain.x, World.drain.z, 2, .6, 0, 0, 7);
+  inhalt('install');
 };
