@@ -42,7 +42,7 @@ const passend = (m, k, id, x, z, zone) => {
 /* Was weit draußen zu klein wirkt, wird durch etwas ersetzt, das dorthin gehört */
 { const fern = { wildhund: 'warg', wolf: 'warg', keiler: 'mooshorn', schlammkeiler: 'mooshorn', kobold: 'pirat' }, mittel = { wildhund: 'aschwolf', kobold: 'wegelagerer', keiler: 'mooshorn', schlammkeiler: 'mooshorn', assel: 'dornkriecher' }; for (const c of [1, 2, 3]) for (const s of SPAWN[c] || []) { const g = gebiet(s[1], s[2]); if (g[1] >= 12 && fern[s[0]]) s[0] = fern[s[0]]; else if (g[1] >= 7 && mittel[s[0]]) s[0] = mittel[s[0]]; } }
 /* Nichts zu Beginn: alles liegt irgendwo */
-PICK.push(['altbogen', -118.5, 96], ['pfeil', -119.6, 97], ['knueppel', -160, 150]);
+PICK.push(['altbogen', -118.5, 96], ['pfeil', -119.6, 97], ['heil', -160, 150]);
 
 /* ---------- Schauplätze ---------- */
 const WE = { pult: [-5.6, 107.2], grab: [-52, 66], henning: [-65, 128.5], brunnen: [31, 360], huette: [85.5, 437], wolf: [109, 461], tafel: [10.5, 1047], karren: [-5, 371.5] };
