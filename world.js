@@ -33,7 +33,7 @@ const FLATS = [ // x,z,radius,height,falloff
 
 const World = {
   h: new Float32Array(HN * HN), road: new Float32Array(HN * HN), statics: [], insts: [], grass: [], lights: [], windows: [], herbs: [], animated: [], lakeY: 0,
-  grid: new Map(), gc: 8
+  grid: new Map(), gc: 8, rect: [-240, -240, 240, 240]
 };
 const lakeR = (x, z) => { const a = Math.atan2(z - P.lake[1], x - P.lake[0]); return 58 + 7 * Math.sin(a * 3 + 1) + 4 * Math.sin(a * 5) + 3 * Math.sin(a * 9 + 2); };
 function rawH(x, z) {
