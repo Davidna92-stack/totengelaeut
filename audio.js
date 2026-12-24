@@ -2,8 +2,10 @@
 /* Klang: Effekte, Umgebung und Musik entstehen zur Laufzeit. Dialoge sprechen die deutschen Stimmen des Geräts. */
 const AU = {
   c: null, last: {},
-  init() {
-    VO.unlock(); if (this.c) { if (this.c.state !== 'running') this.c.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { } const c = this.c = new AC(); c.resume();
+  /* Ton darf nie das Spiel anhalten: Fehler werden geschluckt, die nächste Berührung versucht es wieder */
+  init() { try { this.boot(); } catch (e) { this.c = null; if (!this.er) { this.er = 1; console.warn('Ton', e); } } },
+  boot() {
+    if (this.c) VO.unlock(); if (this.c) { if (this.c.state !== 'running') this.c.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { } const c = this.c = new AC(); c.resume();
     const cmp = c.createDynamicsCompressor(); cmp.threshold.value = -16; cmp.connect(c.destination); this.m = c.createGain(); this.m.gain.value = G.opt.vol; this.m.connect(cmp); this.fx = c.createGain(); this.fx.connect(this.m); this.mu = c.createGain(); this.mu.gain.value = G.opt.mus; this.mu.connect(this.m);
     const n = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.n = n;
     const L = c.sampleRate * 2.6 | 0, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < L; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3.2); } this.rv = c.createConvolver(); this.rv.buffer = ir; const rg = this.rg = c.createGain(); rg.gain.value = .35; this.rv.connect(rg); rg.connect(this.m); this.fxw = c.createGain(); this.fxw.gain.value = .04; this.fx.connect(this.fxw); this.fxw.connect(this.rv); this.ms = c.createGain(); this.ms.gain.value = .4; this.ms.connect(this.rv); this.fd = 99;
