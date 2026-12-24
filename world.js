@@ -1,7 +1,7 @@
 'use strict';
 /* Karrow basin: terrain, roads, buildings, vegetation, colliders, navigation, and the three dungeons. */
 
-const SIZE = 512, HN = 257, HZ = 513, CELL = 2; // 512 m breit, 1024 m lang: im Norden Karrow, ab z = 256 die Südmark
+const SIZE = 512, HN = 257, HZ = 1025, CELL = 2; // 512 m breit, 1024 m lang: im Norden Karrow, ab z = 256 die Südmark
 const P = { // named places
   start: [-194, 174], farm: [-112, 124], town: [0, 95], lake: [25, -35], reed: [168, 28], tower: [-120, -62], hunter: [-62, -130], ridge: [-20, -196],
   bandit: [96, -142], mine: [176, -158], grave: [114, 160], circle: [-194, -112], gloam: [-178, 18], culvert: [0, 139.5], dock: [12, 33], abbey: [25, -35],
@@ -33,10 +33,11 @@ const FLATS = [ // x,z,radius,height,falloff
 
 const World = {
   h: new Float32Array(HN * HZ), road: new Float32Array(HN * HZ), statics: [], insts: [], grass: [], lights: [], windows: [], herbs: [], animated: [], lakeY: 0,
-  grid: new Map(), gc: 8, rect: [-240, -240, 240, 752]
+  grid: new Map(), gc: 8, rect: [-240, -240, 240, 1560], waters: [{ rect: [-165, 398, -35, 530], y: 0, col: [.03, .075, .09] }]
 };
 const lakeR = (x, z) => { const a = Math.atan2(z - P.lake[1], x - P.lake[0]); return 58 + 7 * Math.sin(a * 3 + 1) + 4 * Math.sin(a * 5) + 3 * Math.sin(a * 9 + 2); };
 function rawH(x, z) {
+  if (z > 742 && World.kueste) { const k = smooth(746, 770, z), b = World.kueste(x, z); return World.schlucht2(x, z, k >= 1 ? b : lerp(World.sued(x, z), b, k)); } if (z > 610 && World.schlucht2) return World.schlucht2(x, z, World.sued(x, z));
   if (z > 240 && World.sued) { const k = smooth(244, 268, z), b = World.sued(x, z); return World.schlucht(x, z, k >= 1 ? b : lerp(rawN(x, z), b, k)); } return World.schlucht ? World.schlucht(x, z, rawN(x, z)) : rawN(x, z);
 }
 function rawN(x, z) {
@@ -87,10 +88,10 @@ World.ground = (x, z, y) => { // walkable height below a body standing at y
 };
 
 /* ---------- navigation: 1 m grid, A* ---------- */
-World.nav = new Uint8Array(512 * 1024);
+World.nav = new Uint8Array(512 * 2048);
 World.buildNav = () => {
-  for (let j = 0; j < 1024; j++) for (let i = 0; i < 512; i++) { const x = i - 255.5, z = j - 255.5; const h = World.height(x, z); World.nav[j * 512 + i] = h < -.95 || World.slope(x, z) > 1.05 ? 1 : 0; }
-  const seen = new Set(); for (const a of World.grid.values()) for (const c of a) { if (seen.has(c) || c.x > 500 || c.door) continue; seen.add(c); if (c.y1 - World.height(c.x, c.z) < .55 || c.y0 - World.height(c.x, c.z) > 1.7) continue; const r = (c.r || Math.hypot(c.hx, c.hz)) + 1; for (let j = Math.floor(c.z - r + 256); j <= c.z + r + 256; j++) for (let i = Math.floor(c.x - r + 256); i <= c.x + r + 256; i++) { if (i < 0 || j < 0 || i > 511 || j > 1023) continue; const dx = i - 255.5 - c.x, dz = j - 255.5 - c.z; if (c.r ? Math.hypot(dx, dz) < c.r + .35 : Math.abs(dx * c.c - dz * c.s) < c.hx + .25 && Math.abs(dx * c.s + dz * c.c) < c.hz + .25) World.nav[j * 512 + i] = 1; } }
+  for (let j = 0; j < 2048; j++) for (let i = 0; i < 512; i++) { const x = i - 255.5, z = j - 255.5; const h = World.height(x, z); World.nav[j * 512 + i] = h < -.95 || World.slope(x, z) > 1.05 ? 1 : 0; }
+  const seen = new Set(); for (const a of World.grid.values()) for (const c of a) { if (seen.has(c) || c.x > 500 || c.door) continue; seen.add(c); if (c.y1 - World.height(c.x, c.z) < .55 || c.y0 - World.height(c.x, c.z) > 1.7) continue; const r = (c.r || Math.hypot(c.hx, c.hz)) + 1; for (let j = Math.floor(c.z - r + 256); j <= c.z + r + 256; j++) for (let i = Math.floor(c.x - r + 256); i <= c.x + r + 256; i++) { if (i < 0 || j < 0 || i > 511 || j > 2047) continue; const dx = i - 255.5 - c.x, dz = j - 255.5 - c.z; if (c.r ? Math.hypot(dx, dz) < c.r + .35 : Math.abs(dx * c.c - dz * c.s) < c.hx + .25 && Math.abs(dx * c.s + dz * c.c) < c.hz + .25) World.nav[j * 512 + i] = 1; } }
 };
 World.path = (x0, z0, x1, z1, max = 14000) => {
   const N = 512, nav = World.nav, S = (Math.floor(z0 + 256)) * N + Math.floor(x0 + 256); let gx = Math.floor(x1 + 256), gz = Math.floor(z1 + 256);
@@ -101,7 +102,7 @@ World.path = (x0, z0, x1, z1, max = 14000) => {
   while (hp.length && n++ < max) {
     const k = pop()[1]; if (k === T) { const o = []; let c = T; while (c !== undefined) { o.push([c % N - 255.5, (c / N | 0) - 255.5]); c = from.get(c); } o.reverse(); const r = []; for (let i = 0; i < o.length; i += 2) r.push(o[i]); r.push(o[o.length - 1]); return r; }
     if (done.has(k)) continue; done.add(k); const cx = k % N, cz = k / N | 0;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const a = cx + i, b = cz + j; if (a < 1 || b < 1 || a > 510 || b > 1022) continue; const q = b * N + a; if (nav[q] || (i && j && (nav[cz * N + a] || nav[b * N + cx]))) continue; const c = g.get(k) + (i && j ? 1.41 : 1); if (c < (g.get(q) ?? 1e9)) { g.set(q, c); from.set(q, k); up([c + H(q) * 1.05, q]); } }
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const a = cx + i, b = cz + j; if (a < 1 || b < 1 || a > 510 || b > 2046) continue; const q = b * N + a; if (nav[q] || (i && j && (nav[cz * N + a] || nav[b * N + cx]))) continue; const c = g.get(k) + (i && j ? 1.41 : 1); if (c < (g.get(q) ?? 1e9)) { g.set(q, c); from.set(q, k); up([c + H(q) * 1.05, q]); } }
   } return null;
 };
 
@@ -369,6 +370,72 @@ const DUN = {
     '#####t.....t########',
     '#####..s.s..########',
     '########E###########'] },
+  kanal: { x: 1800, tone: 0x6f7a6c, mat: MAT.brick, hor: [.014, .026, .018], amb: [.085, .11, .085], name: 'Die Kanäle von Brackhafen', map: [
+    '######################',
+    '#c..r#####t...####C###',
+    '#....####..+..###..B##',
+    '##.#####t....t##.....#',
+    '##.######.##.###.....#',
+    '##..r.........##t...t#',
+    '#t#####.####.####.####',
+    '#.#####.####.....r...#',
+    '#.....r.#t##.###.###.#',
+    '###.###.#.##.###.###t#',
+    '#c..###.r....#c..r.#.#',
+    '#t.r###.####.#...t.#r#',
+    '#######.####.#######.#',
+    '######t......t##.....#',
+    '######...r....##c.t###',
+    '#########E############'] },
+  grotte: { x: 2000, tone: 0x7a7468, mat: MAT.rock, hor: [.020, .028, .034], amb: [.10, .115, .12], name: 'Die Schmugglergrotte', map: [
+    '####################',
+    '####c.t.###C...#####',
+    '####..b.###..J..####',
+    '######..##t.....t###',
+    '#c.b.#.##...b..#####',
+    '#t.....#..#####c.t##',
+    '#..b.###.######..b##',
+    '####.###...t....r.##',
+    '####t.....########.#',
+    '######.######c.t##.#',
+    '####b....r.........#',
+    '####..t.#####t.b.###',
+    '#####.###########.##',
+    '#####E##############'] },
+  ebba: { x: 2200, tone: 0x8f8c82, mat: MAT.brick, hor: [.020, .020, .026], amb: [.09, .095, .11], name: 'Die Krypta von Sankt Ebba', map: [
+    '####################',
+    '######..C..#########',
+    '#####t.....t########',
+    '#####.+.K.+.########',
+    '#####.......########',
+    '#c.t##.+.+.##t.c####',
+    '#..s##t...t##.s.####',
+    '#.......s.......####',
+    '###.###...###.######',
+    '#t.s..#.s.#..s.t.###',
+    '#..+..#...#..+...###',
+    '#c....#t.t#.....c###',
+    '#######...##########',
+    '########E###########'] },
+  kerker: { x: 2400, tone: 0x6c6a72, mat: MAT.brick, hor: [.014, .014, .020], amb: [.075, .072, .09], name: 'Der Kerker von Brackhafen', map: [
+    '######################',
+    '#c.#t..#..s#t..#...c##',
+    '#..#.s.#...#.s.#...###',
+    '##.##.###.###.###.####',
+    '#t..........n.......t#',
+    '#.#################..#',
+    '#.#c.t#..C..#t.s#..n.#',
+    '#.#...#.....#...#..t##',
+    '#.##.##t.B.t##.##.####',
+    '#..n....+.+....d....t#',
+    '#t####.......####.##.#',
+    '#..s.##.+.+.##.s..##.#',
+    '#.d..##t...t##..d.##.#',
+    '#..c.###.n.####...c#.#',
+    '########...#####t###.#',
+    '########t.t##........#',
+    '########...##t.n..t###',
+    '#########E############'] },
   abbey: { x: 1400, tone: 0x72837b, mat: MAT.brick, hor: [.012, .034, .032], amb: [.07, .115, .11], name: 'Die Versunkene Abtei', map: [
     '######################',
     '######...........#####',
@@ -391,6 +458,7 @@ const DUN = {
     '#########.t###########',
     '#########E############'] }
 };
+for (const k of ['kanal', 'kerker']) DUN[k].map = DUN[k].map.map(r => r.padEnd(22, '#'));
 DUN.abbey.map = DUN.abbey.map.map(r => r.slice(0, 21) + '#');
 function buildDungeons() {
   World.dun = {};
@@ -398,18 +466,18 @@ function buildDungeons() {
     const C = 4, H = id === 'abbey' ? 5.4 : 4.4, g = d.map, b = new MB(), z = { id, spawns: [], chests: [], fires: [], ...d, statics: [] }; const at = (i, j) => (g[j] || '')[i] || '#', wx = i => d.x + i * C, wz = j => j * C; const rr = rng(d.x);
     for (let j = 0; j < g.length; j++) for (let i = 0; i < g[j].length; i++) {
       const ch = at(i, j), x = wx(i), y = 0, Z = wz(j); if (ch === '#') { let nb = 0; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) if (at(i + a, j + c) !== '#') nb = 1; if (nb) World.obb(x, Z, C, C, 0, -2, 9); continue; }
-      const jag = id === 'mine'; b.mat(jag ? MAT.rock : MAT.brick, jag ? 0x6a5f52 : d.tone);
+      const jag = id === 'mine' || id === 'grotte'; b.mat(jag ? MAT.rock : MAT.brick, jag ? 0x6a5f52 : d.tone);
       const q = (p) => { if (!jag) b.face(...p); else { const n = 3; for (let u = 0; u < n; u++) for (let v = 0; v < n; v++) { const pt = (s, t) => { const o = [0, 1, 2].map(k => lerp(lerp(p[0][k], p[1][k], s), lerp(p[3][k], p[2][k], s), t)); const w = o[1] < .1 ? .12 : .75; return [o[0] + vnoise(o[1] * .9 + o[2] * .7, o[0] * .6) * w, o[1] + vnoise(o[0] * .6, o[2] * .6 + o[1]) * w * .5, o[2] + vnoise(o[0] * .7 + o[1], o[2] * .5) * w]; }; b.face(pt(u / n, v / n), pt((u + 1) / n, v / n), pt((u + 1) / n, (v + 1) / n), pt(u / n, (v + 1) / n)); } } };
       const X0 = x - 2, X1 = x + 2, Z0 = Z - 2, Z1 = Z + 2; if (!jag) b.mat(MAT.cobble, d.tone); q([[X0, 0, Z1], [X1, 0, Z1], [X1, 0, Z0], [X0, 0, Z0]]); b.mat(jag ? MAT.rock : MAT.brick, jag ? 0x5a5147 : hex(d.tone).map(v => v * .75)); q([[X0, H, Z0], [X1, H, Z0], [X1, H, Z1], [X0, H, Z1]]); b.mat(d.mat, d.tone);
       if (at(i, j - 1) === '#') q([[X0, 0, Z0], [X1, 0, Z0], [X1, H, Z0], [X0, H, Z0]]); if (at(i, j + 1) === '#') q([[X1, 0, Z1], [X0, 0, Z1], [X0, H, Z1], [X1, H, Z1]]); if (at(i - 1, j) === '#') q([[X0, 0, Z1], [X0, 0, Z0], [X0, H, Z0], [X0, H, Z1]]); if (at(i + 1, j) === '#') q([[X1, 0, Z0], [X1, 0, Z1], [X1, H, Z1], [X1, H, Z0]]);
       if (jag && (i + j) % 3 === 0 && (at(i - 1, j) === '#') && (at(i + 1, j) === '#')) { b.mat(MAT.wood, 0x5e462f).box(x - 1.6, 0, Z, .28, 3.6, .28).box(x + 1.6, 0, Z, .28, 3.6, .28).box(x, 3.5, Z, 3.8, .3, .34); }
       if (!jag && (i + j) % 2 === 0) { b.mat(MAT.brick, hex(d.tone).map(v => v * .9)); for (const [a, c] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (at(i + a, j + c) === '#') b.box(x + a * 1.85, 0, Z + c * 1.85, .5, H, .5); }
       if (ch === '+') { b.push().at(x, 0, Z); b.mat(MAT.brick, d.tone).lathe([[.95, 0], [.95, .4], [.62, .7], [.56, H - .8], [.95, H - .1]], 10); b.pop(); World.circ(x, Z, .8, 0, H); }
-      if (ch === 't') { let a = -1, c = 0; for (const [p, q2] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) if (at(i + p, j + q2) === '#') { a = p; c = q2; break; } const tx = x + a * 1.55, tz = Z + c * 1.55; b.mat(MAT.wood, 0x5a4330).beam(x + a * 1.95, 1.7, Z + c * 1.95, tx, 2.15, tz, .1); z.fires.push({ x: tx, y: 2.4, z: tz, s: .45, col: id === 'mine' ? 0 : id === 'crypt' || id === 'pfand' ? 1 : 2 }); }
+      if (ch === 't') { let a = -1, c = 0; for (const [p, q2] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) if (at(i + p, j + q2) === '#') { a = p; c = q2; break; } const tx = x + a * 1.55, tz = Z + c * 1.55; b.mat(MAT.wood, 0x5a4330).beam(x + a * 1.95, 1.7, Z + c * 1.95, tx, 2.15, tz, .1); z.fires.push({ x: tx, y: 2.4, z: tz, s: .45, col: id === 'mine' ? 0 : id === 'grotte' ? 0 : id === 'crypt' || id === 'pfand' || id === 'ebba' || id === 'kerker' ? 1 : 2 }); }
       if (ch === 'E') z.enter = { x, z: Z }; if (ch === 'c' || ch === 'C') { let ry = 0; for (const [p, q2, r] of [[0, -1, 0], [0, 1, Math.PI], [-1, 0, Math.PI / 2], [1, 0, -Math.PI / 2]]) if (at(i + p, j + q2) === '#') { ry = r; break; } const o = { x, z: Z, ry }; const q3 = toW(o, 0, -1.2); z.chests.push({ x: q3[0], z: q3[1], ry, big: ch === 'C' }); }
       if (ch === 'L') { z.gate = { x, z: Z, col: World.obb(x, Z, 4, .5, 0, 0, 5) }; b.mat(MAT.brick, d.tone).box(x - 1.9, 0, Z, .5, H, .8).box(x + 1.9, 0, Z, .5, H, .8).box(x, 2.9, Z, 4, H - 2.9, .8); }
       if (/[rbmsdnJKB]/.test(ch)) z.spawns.push({ k: ch, x, z: Z });
-      if (rr() < .16 && ch === '.') { b.mat(MAT.rock, 0x6f6a62); b.push().at(x + (rr() - .5) * 2.6, -.05, Z + (rr() - .5) * 2.6, rr() * 6); if (id === 'mine') b.box(0, 0, 0, .6, .35, .5, .6); else { b.mat(MAT.bone, 0xc9c0a8).box(0, 0, 0, .5, .08, .09).box(.1, 0, .25, .09, .08, .45); b.push().at(-.2, .1, .3).ball(.12, 6, 5).pop(); } b.pop(); }
+      if (rr() < .16 && ch === '.') { b.mat(MAT.rock, 0x6f6a62); b.push().at(x + (rr() - .5) * 2.6, -.05, Z + (rr() - .5) * 2.6, rr() * 6); if (jag) b.box(0, 0, 0, .6, .35, .5, .6); else { b.mat(MAT.bone, 0xc9c0a8).box(0, 0, 0, .5, .08, .09).box(.1, 0, .25, .09, .08, .45); b.push().at(-.2, .1, .3).ball(.12, 6, 5).pop(); } b.pop(); }
     }
     z.mesh = b.build(); z.statics = [{ mesh: z.mesh }]; World.dun[id] = z;
   }
@@ -417,7 +485,7 @@ function buildDungeons() {
 /* Zusatzinhalt aus content.js; fehlt die Datei, läuft die Welt ohne ihn */
 const inhalt = n => { if (typeof Content !== 'undefined' && Content[n]) Content[n](); };
 World.build = function* () {
-  yield 'Stoffe, Stein und Holz entstehen'; yield* GLX.textures(); makeMeshes(); inhalt('meshes'); yield 'Hügel werden aufgeworfen'; buildTerrain(); yield 'Karrow wird gebaut'; buildTown(); yield 'Wege werden getreten'; buildPlaces(); inhalt('places'); if (World.bauSued) World.bauSued(); yield 'Wälder wachsen'; scatter(); inhalt('scatter'); yield 'Die Südmark erwacht'; if (World.saat) World.saat(); yield 'Grüfte werden gegraben'; buildDungeons(); yield 'Pfade werden erkundet'; World.buildNav();
+  yield 'Stoffe, Stein und Holz entstehen'; yield* GLX.textures(); makeMeshes(); inhalt('meshes'); yield 'Hügel werden aufgeworfen'; buildTerrain(); yield 'Karrow wird gebaut'; buildTown(); yield 'Wege werden getreten'; buildPlaces(); inhalt('places'); if (World.bauSued) World.bauSued(); if (World.bauStadt) World.bauStadt(); yield 'Wälder wachsen'; scatter(); inhalt('scatter'); yield 'Die Südmark erwacht'; if (World.saat) World.saat(); yield 'Schiffe laufen ein'; if (World.saat2) World.saat2(); yield 'Grüfte werden gegraben'; buildDungeons(); yield 'Pfade werden erkundet'; World.buildNav();
   yield 'Die Leute wachen auf'; yield* warmBodies();
   { const b = new MB(); b.mat(MAT.cloth, 0xffffff); b.wing(); Mesh.wing = b.build(); }
   World.boomW = { x: -44, z: 92, ry: -Math.PI / 2, col: World.obb(-43.5, 95, .6, 6, 0, 0, 7) }; World.boomE = { x: 44, z: 92, ry: -Math.PI / 2, col: World.obb(43.5, 95, .6, 6, 0, 0, 7) }; World.grateCol = World.obb(World.drain.x, World.drain.z, 2, .6, 0, 0, 7);
