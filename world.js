@@ -1,7 +1,7 @@
 'use strict';
 /* Karrow basin: terrain, roads, buildings, vegetation, colliders, navigation, and the three dungeons. */
 
-const SIZE = 512, HN = 257, CELL = 2;
+const SIZE = 512, HN = 257, HZ = 513, CELL = 2; // 512 m breit, 1024 m lang: im Norden Karrow, ab z = 256 die Südmark
 const P = { // named places
   start: [-194, 174], farm: [-112, 124], town: [0, 95], lake: [25, -35], reed: [168, 28], tower: [-120, -62], hunter: [-62, -130], ridge: [-20, -196],
   bandit: [96, -142], mine: [176, -158], grave: [114, 160], circle: [-194, -112], gloam: [-178, 18], culvert: [0, 139.5], dock: [12, 33], abbey: [25, -35],
@@ -32,11 +32,14 @@ const FLATS = [ // x,z,radius,height,falloff
 ];
 
 const World = {
-  h: new Float32Array(HN * HN), road: new Float32Array(HN * HN), statics: [], insts: [], grass: [], lights: [], windows: [], herbs: [], animated: [], lakeY: 0,
-  grid: new Map(), gc: 8, rect: [-240, -240, 240, 240]
+  h: new Float32Array(HN * HZ), road: new Float32Array(HN * HZ), statics: [], insts: [], grass: [], lights: [], windows: [], herbs: [], animated: [], lakeY: 0,
+  grid: new Map(), gc: 8, rect: [-240, -240, 240, 752]
 };
 const lakeR = (x, z) => { const a = Math.atan2(z - P.lake[1], x - P.lake[0]); return 58 + 7 * Math.sin(a * 3 + 1) + 4 * Math.sin(a * 5) + 3 * Math.sin(a * 9 + 2); };
 function rawH(x, z) {
+  if (z > 240 && World.sued) { const k = smooth(244, 268, z), b = World.sued(x, z); return World.schlucht(x, z, k >= 1 ? b : lerp(rawN(x, z), b, k)); } return World.schlucht ? World.schlucht(x, z, rawN(x, z)) : rawN(x, z);
+}
+function rawN(x, z) {
   const m = Math.pow(x * x * x * x + z * z * z * z, .25);
   let h = 7 + fbm(x * .011 + 5, z * .011 + 3, 4) * 15 + fbm(x * .05, z * .05, 3) * 2.2;
   h += smooth(60, -200, z) * 9 + smooth(-40, -200, x) * 5;
@@ -52,7 +55,7 @@ function rawH(x, z) {
 function segDist(px, pz, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((px - a[0]) * dx + (pz - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return [Math.hypot(px - a[0] - dx * t, pz - a[1] - dz * t), t]; }
 World.roadDist = (x, z) => { let d = 99; for (const r of ROADS) for (let i = 1; i < r.p.length; i++) { const q = segDist(x, z, r.p[i - 1], r.p[i])[0] - r.w; if (q < d) d = q; } return d; };
 World.height = (x, z) => {
-  const fx = clamp((x + 256) / CELL, 0, HN - 1.001), fz = clamp((z + 256) / CELL, 0, HN - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, h = World.h, k = j * HN + i;
+  if (x > 500) return 0; const fx = clamp((x + 256) / CELL, 0, HN - 1.001), fz = clamp((z + 256) / CELL, 0, HZ - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, h = World.h, k = j * HN + i;
   // same diagonal as the drawn triangles
   return u + v < 1 ? h[k] + (h[k + 1] - h[k]) * u + (h[k + HN] - h[k]) * v : h[k + HN + 1] + (h[k + HN] - h[k + HN + 1]) * (1 - u) + (h[k + 1] - h[k + HN + 1]) * (1 - v);
 };
@@ -84,10 +87,10 @@ World.ground = (x, z, y) => { // walkable height below a body standing at y
 };
 
 /* ---------- navigation: 1 m grid, A* ---------- */
-World.nav = new Uint8Array(512 * 512);
+World.nav = new Uint8Array(512 * 1024);
 World.buildNav = () => {
-  for (let j = 0; j < 512; j++) for (let i = 0; i < 512; i++) { const x = i - 255.5, z = j - 255.5; const h = World.height(x, z); World.nav[j * 512 + i] = h < -.95 || World.slope(x, z) > 1.05 ? 1 : 0; }
-  const seen = new Set(); for (const a of World.grid.values()) for (const c of a) { if (seen.has(c) || c.x > 500 || c.door) continue; seen.add(c); if (c.y1 - World.height(c.x, c.z) < .55 || c.y0 - World.height(c.x, c.z) > 1.7) continue; const r = (c.r || Math.hypot(c.hx, c.hz)) + 1; for (let j = Math.floor(c.z - r + 256); j <= c.z + r + 256; j++) for (let i = Math.floor(c.x - r + 256); i <= c.x + r + 256; i++) { if (i < 0 || j < 0 || i > 511 || j > 511) continue; const dx = i - 255.5 - c.x, dz = j - 255.5 - c.z; if (c.r ? Math.hypot(dx, dz) < c.r + .35 : Math.abs(dx * c.c - dz * c.s) < c.hx + .25 && Math.abs(dx * c.s + dz * c.c) < c.hz + .25) World.nav[j * 512 + i] = 1; } }
+  for (let j = 0; j < 1024; j++) for (let i = 0; i < 512; i++) { const x = i - 255.5, z = j - 255.5; const h = World.height(x, z); World.nav[j * 512 + i] = h < -.95 || World.slope(x, z) > 1.05 ? 1 : 0; }
+  const seen = new Set(); for (const a of World.grid.values()) for (const c of a) { if (seen.has(c) || c.x > 500 || c.door) continue; seen.add(c); if (c.y1 - World.height(c.x, c.z) < .55 || c.y0 - World.height(c.x, c.z) > 1.7) continue; const r = (c.r || Math.hypot(c.hx, c.hz)) + 1; for (let j = Math.floor(c.z - r + 256); j <= c.z + r + 256; j++) for (let i = Math.floor(c.x - r + 256); i <= c.x + r + 256; i++) { if (i < 0 || j < 0 || i > 511 || j > 1023) continue; const dx = i - 255.5 - c.x, dz = j - 255.5 - c.z; if (c.r ? Math.hypot(dx, dz) < c.r + .35 : Math.abs(dx * c.c - dz * c.s) < c.hx + .25 && Math.abs(dx * c.s + dz * c.c) < c.hz + .25) World.nav[j * 512 + i] = 1; } }
 };
 World.path = (x0, z0, x1, z1, max = 14000) => {
   const N = 512, nav = World.nav, S = (Math.floor(z0 + 256)) * N + Math.floor(x0 + 256); let gx = Math.floor(x1 + 256), gz = Math.floor(z1 + 256);
@@ -98,7 +101,7 @@ World.path = (x0, z0, x1, z1, max = 14000) => {
   while (hp.length && n++ < max) {
     const k = pop()[1]; if (k === T) { const o = []; let c = T; while (c !== undefined) { o.push([c % N - 255.5, (c / N | 0) - 255.5]); c = from.get(c); } o.reverse(); const r = []; for (let i = 0; i < o.length; i += 2) r.push(o[i]); r.push(o[o.length - 1]); return r; }
     if (done.has(k)) continue; done.add(k); const cx = k % N, cz = k / N | 0;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const a = cx + i, b = cz + j; if (a < 1 || b < 1 || a > 510 || b > 510) continue; const q = b * N + a; if (nav[q] || (i && j && (nav[cz * N + a] || nav[b * N + cx]))) continue; const c = g.get(k) + (i && j ? 1.41 : 1); if (c < (g.get(q) ?? 1e9)) { g.set(q, c); from.set(q, k); up([c + H(q) * 1.05, q]); } }
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const a = cx + i, b = cz + j; if (a < 1 || b < 1 || a > 510 || b > 1022) continue; const q = b * N + a; if (nav[q] || (i && j && (nav[cz * N + a] || nav[b * N + cx]))) continue; const c = g.get(k) + (i && j ? 1.41 : 1); if (c < (g.get(q) ?? 1e9)) { g.set(q, c); from.set(q, k); up([c + H(q) * 1.05, q]); } }
   } return null;
 };
 
@@ -114,7 +117,7 @@ function makeMeshes() {
   const oak = (tone, sc) => { const b = B(); b.mat(MAT.bark, 0x6b5a48); b.lathe([[.78, -.7], [.50, .1], [.37, .8], [.30, 2.1], [.23, 3.5]], 11, 1, 1, (x, y, z, t) => { const f = 1 + (y < .4 ? Math.sin(t * 4 + 1) * .22 * (1 - y) * .6 : 0); return [x * f + Math.sin(y * .9) * .18, y, z * f + Math.cos(y * .7) * .15]; }); const bl = [[0, 5.7, 0, 2.15], [1.8, 4.7, .3, 1.6], [-1.6, 4.8, .9, 1.7], [.2, 4.6, -1.9, 1.6], [-.4, 4.5, 2, 1.4], [.9, 6.7, .5, 1.35]]; for (const q of bl) { limbT(b, .1, 2.6 + R() * .8, .1, q[0] * .75, q[1] - .3, q[2] * .75, .13, .045); } b.mat(MAT.leaf); crown(b, bl, tone, 0, 1.42, 9.5, .22); return b.build(); };
   const birch = () => { const b = B(); b.mat(MAT.bark, 0xf0ece0); b.lathe([[.22, -.5], [.16, .4], [.13, 2.4], [.08, 5.5], [.02, 7.5]], 8, 1, 1, (x, y, z) => [x + Math.sin(y * .5) * .2, y, z]); const bl = [[.3, 6.7, 0, 1], [.95, 5.5, .4, .95], [-.55, 5.3, -.3, 1.05], [.2, 4.3, .75, .85], [.65, 4.7, -.75, .85], [-.4, 6.1, .5, .8]]; for (const q of bl) limbT(b, .2, q[1] - 1, 0, q[0], q[1], q[2], .035, .012); b.mat(MAT.leaf); crown(b, bl, 0xa8b04e, 3, .95, 22, .35); return b.build(); };
   const dead = (k) => { const b = B(); b.mat(MAT.bark, 0x7d7264); const r = rng(k); const br = (x, y, z, dx, dy, dz, l, w, d) => { const X = x + dx * l, Y = y + dy * l, Z = z + dz * l; limbT(b, x, y, z, X, Y, Z, w, w * .62); if (d) for (let i = 0; i < 3; i++) br(X, Y, Z, dx * .5 + (r() - .5) * 1.5, dy * .6 + r() * .4, dz * .5 + (r() - .5) * 1.5, l * .62, w * .55, d - 1); }; br(0, -.4, 0, .08, 1, .05, 2.6, .21, 3); return b.build(); };
-  for (LO of [1, 0]) for (const [n, f] of [['pine1', () => pine(1, 0x4d6440)], ['pine2', () => pine(1, 0x3c5644)], ['oak1', () => oak(0x6d7f3c)], ['oak2', () => oak(0xa07a34)], ['gloam', () => oak(0x3a4750)], ['birch', birch]]) { const m = f(); if (LO) Mesh[n + '_l'] = m; else { m.lo = Mesh[n + '_l']; Mesh[n] = m; } } Mesh.dead1 = dead(4); Mesh.dead2 = dead(11);
+  for (LO of [1, 0]) for (const [n, f] of [['pine1', () => pine(1, 0x4d6440)], ['pine2', () => pine(1, 0x3c5644)], ['oak1', () => oak(0x6d7f3c)], ['oak2', () => oak(0xa07a34)], ['gloam', () => oak(0x3a4750)], ['birch', birch], ['rot', () => oak(0x9c3a20)], ['rot2', () => oak(0xb0602a)]]) { const m = f(); if (LO) Mesh[n + '_l'] = m; else { m.lo = Mesh[n + '_l']; Mesh[n] = m; } } Mesh.dead1 = dead(4); Mesh.dead2 = dead(11);
   const rock = (sd, f) => { const b = B(); b.mat(MAT.rock, 0x8d8a83); const q = rng(sd), pl = []; for (let i = 0; i < 9; i++) { const a = q() * TAU, y = q() * 1.5 - .5, c = Math.sqrt(Math.max(0, 1 - Math.min(1, y * y))); pl.push([Math.cos(a) * c, y, Math.sin(a) * c, .62 + q() * .28]); } b.ball(1, 16, 10, 1, .8, 1.15, (x, y, z) => { let n = 1.05; const l = Math.hypot(x, y, z) || 1; for (const p of pl) { const d = (x * p[0] + y * p[1] + z * p[2]) / l; if (d > .05) n = Math.min(n, p[3] / d); } n = n / l * (1 + vnoise(x * 2.4 + sd, z * 2.4 + y * 2) * .12 + vnoise(x * 6 + sd, y * 6 - z * 6) * .05); return [x * n, y * n * .82, z * n * 1.1]; }); return b.smooth().build(); };
   Mesh.rock1 = rock(3); Mesh.rock2 = rock(17); Mesh.rock3 = rock(41);
   const bush = c => { const b = B(); b.mat(MAT.leaf); crown(b, [[0, .42, 0, .72], [.55, .32, .2, .5], [-.42, .32, .45, .55]], c, 0, .72, 38, .15); return b.build(); };
@@ -290,7 +293,7 @@ function scatter() {
   for (const [k, x, y, z, a, s] of instRock) put('rock' + k, x, z, inst(x, y, z, a, s, s * (.8 + (a % 1) * .5)));
   for (let t = 0; t < 1300; t++) { const x = (r() - .5) * 480, z = (r() - .5) * 480, h = World.height(x, z); if (h < .6 || World.slope(x, z) > .8 || !clearOf(x, z, .5)) continue; const f = fbm(x * .03 + 9, z * .03, 2); if (f > .02) put(r() < .75 ? 'bush' : 'bush2', x, z, inst(x, h, z, r() * 6, .6 + r() * .8)); else if (f < -.12) put('fern', x, z, inst(x, h, z, r() * 6, 1 + r() * .9)); }
   for (let t = 0; t < 5200; t++) { const sw = t % 2; const a = r() * TAU; let x, z; if (sw) { x = 168 + (r() - .5) * 110; z = 24 + (r() - .5) * 110; } else { const q = lakeR(P.lake[0] + Math.cos(a), P.lake[1] + Math.sin(a)) + (r() - .5) * 14; x = P.lake[0] + Math.cos(a) * q; z = P.lake[1] + Math.sin(a) * q; } const h = World.height(x, z); if (h > .45 || h < -.8 || World.roadDist(x, z) < .6 || fbm(x * .1, z * .1, 2) < -.1) continue; put('reeds', x, z, inst(x, h, z, r() * 6, .7 + r() * .6)); }
-  for (const c of cells.values()) World.insts.push({ ...GLX.staticInst(Mesh[c.m], c.a), cx: c.x, cy: World.height(clamp(c.x, -255, 255), clamp(c.z, -255, 255)) + 4, cz: c.z, cr: 54, far: /bush|fern|reeds/.test(c.m) ? 95 : 0, noShadow: c.m === 'fern' });
+  for (const c of cells.values()) World.insts.push({ ...GLX.staticInst(Mesh[c.m], c.a), cx: c.x, cy: World.height(clamp(c.x, -255, 255), clamp(c.z, -255, 255)) + 4, cz: c.z, cr: 54, far: /bush|fern|reeds/.test(c.m) ? 95 : 360, noShadow: c.m === 'fern' });
   // grass cells
   for (let cx = -248; cx < 256; cx += 16) for (let cz = -248; cz < 256; cz += 16) { const g = [], d = []; for (let i = 0; i < 330; i++) { const x = cx + r() * 16 - 8, z = cz + r() * 16 - 8, h = World.height(x, z); if (h < .55 || h > 48 || World.slope(x, z) > .6) continue; const rd = World.roadDist(x, z); if (rd < .1 + r() * .9) continue; if (Math.hypot(x, z - 95) < 45 && (rd < 3 + r() * 5 || r() < .6)) continue; if (World.inside(x, h + .3, z, .2) || indoors(x, z)) continue; const f = fbm(x * .05, z * .05, 2); if (r() > .62 + f * 1.1) continue; const s = .75 + r() * .65, v = .82 + r() * .3; (f < -.05 + (z > 60 ? .12 : 0) ? d : g).push(...inst(x, h, z, r() * 6, s, s * (.7 + r() * .6), [v, v, v])); } for (const [m, a] of [[Mesh.grass, g], [Mesh.dry, d]]) if (a.length) World.grass.push({ ...GLX.staticInst(m, a), cx, cy: World.height(clamp(cx, -255, 255), clamp(cz, -255, 255)), cz, cr: 13 }); }
   // herbs: [type, x, z]
@@ -299,16 +302,16 @@ function scatter() {
 }
 
 function buildTerrain() {
-  const h = World.h, N = HN; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i * CELL - 256, z = j * CELL - 256; let v = rawH(x, z); for (const f of FLATS) { const d = Math.hypot(x - f[0], z - f[1]); if (d < f[2] + f[4]) v = lerp(f[3], v, smooth(f[2], f[2] + f[4], d)); } h[j * N + i] = v; }
+  const h = World.h, N = HN, Z = HZ; for (let j = 0; j < Z; j++) for (let i = 0; i < N; i++) { const x = i * CELL - 256, z = j * CELL - 256; let v = rawH(x, z); for (const f of FLATS) { const d = Math.hypot(x - f[0], z - f[1]); if (d < f[2] + f[4]) v = lerp(f[3], v, smooth(f[2], f[2] + f[4], d)); } h[j * N + i] = v; }
   // roads: smooth the profile along the line, then press it into the land
   const pr = ROADS.map(rd => { const s = []; for (let i = 1; i < rd.p.length; i++) { const a = rd.p[i - 1], b = rd.p[i], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (let k = 0; k < n; k++) { const x = lerp(a[0], b[0], k / n), z = lerp(a[1], b[1], k / n); s.push([x, z, World.height(x, z)]); } } const e = rd.p[rd.p.length - 1]; s.push([...e, World.height(...e)]); for (let q = 0; q < 26; q++) for (let i = 1; i < s.length - 1; i++) s[i][2] = (s[i - 1][2] + s[i][2] * 2 + s[i + 1][2]) / 4; for (const q of s) q[2] = Math.max(q[2], .75); return { w: rd.w, s }; });
-  for (const rd of pr) { const g = new Map(); for (let i = 1; i < rd.s.length; i++) { const a = rd.s[i - 1], b = rd.s[i], R = rd.w + 8; for (let j = Math.floor((Math.min(a[1], b[1]) - R + 256) / 2); j <= (Math.max(a[1], b[1]) + R + 256) / 2; j++) for (let k = Math.floor((Math.min(a[0], b[0]) - R + 256) / 2); k <= (Math.max(a[0], b[0]) + R + 256) / 2; k++) { if (j < 0 || k < 0 || j >= N || k >= N) continue; const [d, t] = segDist(k * 2 - 256, j * 2 - 256, a, b), id = j * N + k, o = g.get(id); if (!o || d < o[0]) g.set(id, [d, lerp(a[2], b[2], t)]); } } for (const [id, [d, y]] of g) { const k = 1 - smooth(rd.w + .8, rd.w + 8, d); if (k > 0) h[id] = lerp(h[id], y, k); World.road[id] = Math.max(World.road[id], 1 - smooth(rd.w * .55, rd.w + 1.6, d)); } }
+  for (const rd of pr) { const g = new Map(); for (let i = 1; i < rd.s.length; i++) { const a = rd.s[i - 1], b = rd.s[i], R = rd.w + 8; for (let j = Math.floor((Math.min(a[1], b[1]) - R + 256) / 2); j <= (Math.max(a[1], b[1]) + R + 256) / 2; j++) for (let k = Math.floor((Math.min(a[0], b[0]) - R + 256) / 2); k <= (Math.max(a[0], b[0]) + R + 256) / 2; k++) { if (j < 0 || k < 0 || j >= Z || k >= N) continue; const [d, t] = segDist(k * 2 - 256, j * 2 - 256, a, b), id = j * N + k, o = g.get(id); if (!o || d < o[0]) g.set(id, [d, lerp(a[2], b[2], t)]); } } for (const [id, [d, y]] of g) { const k = 1 - smooth(rd.w + .8, rd.w + 8, d); if (k > 0) h[id] = lerp(h[id], y, k); World.road[id] = Math.max(World.road[id], 1 - smooth(rd.w * .55, rd.w + 1.6, d)); } }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const d = Math.hypot(i * 2 - 256 + 190, j * 2 - 256 - 171); if (d < 27) h[j * N + i] = lerp(12, h[j * N + i], smooth(12, 27, d)); }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i * 2 - 256, z = j * 2 - 256, d = Math.hypot(x, z - 95); if (d < 15) World.road[j * N + i] = Math.max(World.road[j * N + i], 1 - smooth(9, 15, d)); if (Math.hypot(x + 112, z - 124) < 12) World.road[j * N + i] = Math.max(World.road[j * N + i], .7); if (Math.hypot(x - 168, z - 28) < 13) World.road[j * N + i] = .75; if (Math.hypot(x - 96, z + 142) < 9) World.road[j * N + i] = .8; if (Math.hypot(x + 20, z + 198) < 14) World.road[j * N + i] = .6; }
-  GLX.heightTex(h, N);
+  GLX.heightTex(h, N, Z);
   const cols = { g: hex(0x5f6e3a), g2: hex(0x78784a), f: hex(0x5a5642), dirt: hex(0x80705a), sand: hex(0x9a8f78), mud: hex(0x4a4a34), snow: hex(0xdde1e2), bed: hex(0x4a5248), gl: hex(0x3a4440) }, mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-  const at = (i, j) => h[clamp(j, 0, N - 1) * N + clamp(i, 0, N - 1)], S = 32;
-  for (let cj = 0; cj < N - 1; cj += S) for (let ci = 0; ci < N - 1; ci += S) { const b = new MB(); b.mt = MAT.ground; let lo = 1e9, hi = -1e9; for (let j = cj; j <= cj + S; j++) for (let i = ci; i <= ci + S; i++) { const x = i * 2 - 256, z = j * 2 - 256, y = at(i, j); lo = Math.min(lo, y); hi = Math.max(hi, y); let c = mix(cols.g, cols.g2, smooth(-.25, .3, fbm(x * .02, z * .02, 3))); c = mix(c, cols.f, smooth(0, .35, fbm(x * .022 + 40, z * .022, 3)) * .75); c = mix(c, cols.gl, (1 - smooth(40, 80, Math.hypot(x - P.gloam[0], z - P.gloam[1]))) * .75); const sw = 1 - smooth(44, 66, Math.hypot(x - 168, z - 24)); c = mix(c, cols.mud, sw); c = mix(c, cols.sand, (1 - smooth(.5, 1.8, y)) * (1 - sw)); c = mix(c, cols.bed, 1 - smooth(-3.5, -.4, y)); c = mix(c, cols.snow, smooth(46, 62, y + fbm(x * .05, z * .05, 2) * 14)); c = mix(c, cols.dirt, World.road[j * N + i] * (.75 + fbm(x * .2, z * .2, 2) * .5)); { const fr = clamp(Math.max(smooth(0, .32, fbm(x * .022 + 40, z * .022, 3)) * .95, (1 - smooth(40, 80, Math.hypot(x - P.gloam[0], z - P.gloam[1]))), sw * .8, 1 - smooth(-2, .8, y)), 0, 1); b.vert(x, y, z, at(i - 1, j) - at(i + 1, j), 4, at(i, j - 1) - at(i, j + 1), c, 0, World.road[j * N + i], fr); } } const W = S + 1; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const a = j * W + i; b.i.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); } commit(b, ci * 2 - 256 + S, (lo + hi) / 2, cj * 2 - 256 + S, Math.hypot(S * 1.42, (hi - lo) / 2)); }
+  const at = (i, j) => h[clamp(j, 0, Z - 1) * N + clamp(i, 0, N - 1)], S = 32;
+  for (let cj = 0; cj < Z - 1; cj += S) for (let ci = 0; ci < N - 1; ci += S) { const b = new MB(); b.mt = MAT.ground; let lo = 1e9, hi = -1e9; for (let j = cj; j <= cj + S; j++) for (let i = ci; i <= ci + S; i++) { const x = i * 2 - 256, z = j * 2 - 256, y = at(i, j); lo = Math.min(lo, y); hi = Math.max(hi, y); let c = mix(cols.g, cols.g2, smooth(-.25, .3, fbm(x * .02, z * .02, 3))); c = mix(c, cols.f, smooth(0, .35, fbm(x * .022 + 40, z * .022, 3)) * .75); c = mix(c, cols.gl, (1 - smooth(40, 80, Math.hypot(x - P.gloam[0], z - P.gloam[1]))) * .75); const sw = 1 - smooth(44, 66, Math.hypot(x - 168, z - 24)); c = mix(c, cols.mud, sw); c = mix(c, cols.sand, (1 - smooth(.5, 1.8, y)) * (1 - sw)); c = mix(c, cols.bed, 1 - smooth(-3.5, -.4, y)); c = mix(c, cols.snow, smooth(46, 62, y + fbm(x * .05, z * .05, 2) * 14)); c = mix(c, cols.dirt, World.road[j * N + i] * (.75 + fbm(x * .2, z * .2, 2) * .5)); if (z > 250 && World.tint) c = World.tint(x, z, y, c, World.road[j * N + i]); { const fr = clamp(Math.max(smooth(0, .32, fbm(x * .022 + 40, z * .022, 3)) * .95, (1 - smooth(40, 80, Math.hypot(x - P.gloam[0], z - P.gloam[1]))), sw * .8, 1 - smooth(-2, .8, y)), 0, 1); b.vert(x, y, z, at(i - 1, j) - at(i + 1, j), 4, at(i, j - 1) - at(i, j + 1), c, 0, World.road[j * N + i], fr); } } const W = S + 1; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const a = j * W + i; b.i.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); } commit(b, ci * 2 - 256 + S, (lo + hi) / 2, cj * 2 - 256 + S, Math.hypot(S * 1.42, (hi - lo) / 2)); }
 }
 
 /* ---------- dungeons ---------- 4 m cells
@@ -347,6 +350,25 @@ const DUN = {
     '####.+.s.+..##..tcK#'.replace('K', '.'),
     '####........########',
     '#######E############'] },
+  pfand: { x: 1600, tone: 0x7d7a86, mat: MAT.brick, hor: [.022, .016, .026], amb: [.10, .085, .115], name: 'Das Pfandhaus', map: [
+    '####################',
+    '#####t.....t########',
+    '#####.......########',
+    '#####.+...+.########',
+    '#####.......########',
+    '#####.+...+.########',
+    '#####t.....t##.c####',
+    '########.#####.#####',
+    '#c.t..#t.t#..s.t.###',
+    '#.s...#...#......###',
+    '#......s.....+s+.###',
+    '#.n...#...#......C##',
+    '#t...c#.s.#t..n..###',
+    '#######...##########',
+    '########.###########',
+    '#####t.....t########',
+    '#####..s.s..########',
+    '########E###########'] },
   abbey: { x: 1400, tone: 0x72837b, mat: MAT.brick, hor: [.012, .034, .032], amb: [.07, .115, .11], name: 'Die Versunkene Abtei', map: [
     '######################',
     '######...........#####',
@@ -383,7 +405,7 @@ function buildDungeons() {
       if (jag && (i + j) % 3 === 0 && (at(i - 1, j) === '#') && (at(i + 1, j) === '#')) { b.mat(MAT.wood, 0x5e462f).box(x - 1.6, 0, Z, .28, 3.6, .28).box(x + 1.6, 0, Z, .28, 3.6, .28).box(x, 3.5, Z, 3.8, .3, .34); }
       if (!jag && (i + j) % 2 === 0) { b.mat(MAT.brick, hex(d.tone).map(v => v * .9)); for (const [a, c] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (at(i + a, j + c) === '#') b.box(x + a * 1.85, 0, Z + c * 1.85, .5, H, .5); }
       if (ch === '+') { b.push().at(x, 0, Z); b.mat(MAT.brick, d.tone).lathe([[.95, 0], [.95, .4], [.62, .7], [.56, H - .8], [.95, H - .1]], 10); b.pop(); World.circ(x, Z, .8, 0, H); }
-      if (ch === 't') { let a = -1, c = 0; for (const [p, q2] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) if (at(i + p, j + q2) === '#') { a = p; c = q2; break; } const tx = x + a * 1.55, tz = Z + c * 1.55; b.mat(MAT.wood, 0x5a4330).beam(x + a * 1.95, 1.7, Z + c * 1.95, tx, 2.15, tz, .1); z.fires.push({ x: tx, y: 2.4, z: tz, s: .45, col: id === 'mine' ? 0 : id === 'crypt' ? 1 : 2 }); }
+      if (ch === 't') { let a = -1, c = 0; for (const [p, q2] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) if (at(i + p, j + q2) === '#') { a = p; c = q2; break; } const tx = x + a * 1.55, tz = Z + c * 1.55; b.mat(MAT.wood, 0x5a4330).beam(x + a * 1.95, 1.7, Z + c * 1.95, tx, 2.15, tz, .1); z.fires.push({ x: tx, y: 2.4, z: tz, s: .45, col: id === 'mine' ? 0 : id === 'crypt' || id === 'pfand' ? 1 : 2 }); }
       if (ch === 'E') z.enter = { x, z: Z }; if (ch === 'c' || ch === 'C') { let ry = 0; for (const [p, q2, r] of [[0, -1, 0], [0, 1, Math.PI], [-1, 0, Math.PI / 2], [1, 0, -Math.PI / 2]]) if (at(i + p, j + q2) === '#') { ry = r; break; } const o = { x, z: Z, ry }; const q3 = toW(o, 0, -1.2); z.chests.push({ x: q3[0], z: q3[1], ry, big: ch === 'C' }); }
       if (ch === 'L') { z.gate = { x, z: Z, col: World.obb(x, Z, 4, .5, 0, 0, 5) }; b.mat(MAT.brick, d.tone).box(x - 1.9, 0, Z, .5, H, .8).box(x + 1.9, 0, Z, .5, H, .8).box(x, 2.9, Z, 4, H - 2.9, .8); }
       if (/[rbmsdnJKB]/.test(ch)) z.spawns.push({ k: ch, x, z: Z });
@@ -395,7 +417,7 @@ function buildDungeons() {
 /* Zusatzinhalt aus content.js; fehlt die Datei, läuft die Welt ohne ihn */
 const inhalt = n => { if (typeof Content !== 'undefined' && Content[n]) Content[n](); };
 World.build = function* () {
-  yield 'Stoffe, Stein und Holz entstehen'; yield* GLX.textures(); makeMeshes(); inhalt('meshes'); yield 'Hügel werden aufgeworfen'; buildTerrain(); yield 'Karrow wird gebaut'; buildTown(); yield 'Wege werden getreten'; buildPlaces(); inhalt('places'); yield 'Wälder wachsen'; scatter(); inhalt('scatter'); yield 'Grüfte werden gegraben'; buildDungeons(); yield 'Pfade werden erkundet'; World.buildNav();
+  yield 'Stoffe, Stein und Holz entstehen'; yield* GLX.textures(); makeMeshes(); inhalt('meshes'); yield 'Hügel werden aufgeworfen'; buildTerrain(); yield 'Karrow wird gebaut'; buildTown(); yield 'Wege werden getreten'; buildPlaces(); inhalt('places'); if (World.bauSued) World.bauSued(); yield 'Wälder wachsen'; scatter(); inhalt('scatter'); yield 'Die Südmark erwacht'; if (World.saat) World.saat(); yield 'Grüfte werden gegraben'; buildDungeons(); yield 'Pfade werden erkundet'; World.buildNav();
   yield 'Die Leute wachen auf'; yield* warmBodies();
   { const b = new MB(); b.mat(MAT.cloth, 0xffffff); b.wing(); Mesh.wing = b.build(); }
   World.boomW = { x: -44, z: 92, ry: -Math.PI / 2, col: World.obb(-43.5, 95, .6, 6, 0, 0, 7) }; World.boomE = { x: 44, z: 92, ry: -Math.PI / 2, col: World.obb(43.5, 95, .6, 6, 0, 0, 7) }; World.grateCol = World.obb(World.drain.x, World.drain.z, 2, .6, 0, 0, 7);
