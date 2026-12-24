@@ -389,8 +389,10 @@ precision mediump float;in vec4 vC;out vec4 o;void main(){o=vec4(vC.rgb*vC.a,0.)
 const FS_AO = `#version 300 es
 precision highp float;in vec2 vU;out vec4 o;uniform highp sampler2D uDep;uniform vec4 uPj;uniform vec2 uPx;
 vec3 P(vec2 u){u=(floor(u/uPx)+.5)*uPx;float d=texture(uDep,u).r;float z=uPj.z/(d*2.-1.+uPj.w);return vec3((u*2.-1.)*uPj.xy*z,-z);}
-void main(){vec3 p=P(vU);float z=-p.z;if(z>90.){o=vec4(1.,1.,0.,1.);return;}vec3 r=P(vU+vec2(uPx.x,0.))-p,l=p-P(vU-vec2(uPx.x,0.)),t=P(vU+vec2(0.,uPx.y))-p,b=p-P(vU-vec2(0.,uPx.y));vec3 dx=abs(r.z)<abs(l.z)?r:l,dy=abs(t.z)<abs(b.z)?t:b;vec3 N=normalize(cross(dx,dy));
- float ph=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283;float R=.75;float sr=R/(z*uPj.y);float occ=0.;for(int i=0;i<12;i++){float q=(float(i)+.5)/12.;float a=ph+float(i)*2.39996;vec2 u=vU+vec2(cos(a)*uPj.y/uPj.x,sin(a))*q*min(sr,.16)*.5;vec3 d=P(u)-p;float l2=dot(d,d);float k=max(dot(d,N)-.02*z*.12-.015,0.)/(l2+.02);occ+=k*max(0.,1.-l2/(R*R*1.4));}
+vec3 I(ivec2 c){ivec2 m=textureSize(uDep,0)-1;c=clamp(c,ivec2(0),m);float d=texelFetch(uDep,c,0).r,z=uPj.z/(d*2.-1.+uPj.w);return vec3(((vec2(c)+.5)*uPx*2.-1.)*uPj.xy*z,-z);}
+/* ganze Bildpunkte abzählen statt runden: Bei halber Auflösung liegt die Mitte genau auf der Kante zweier Punkte, das gab auf dem iPhone schwarze Streifen */
+void main(){ivec2 c0=ivec2(gl_FragCoord.xy)*2;vec2 uC=(vec2(c0)+.5)*uPx;vec3 p=I(c0);float z=-p.z;if(z>90.){o=vec4(1.,1.,0.,1.);return;}vec3 r=I(c0+ivec2(1,0))-p,l=p-I(c0-ivec2(1,0)),t=I(c0+ivec2(0,1))-p,b=p-I(c0-ivec2(0,1));vec3 dx=abs(r.z)<abs(l.z)?r:l,dy=abs(t.z)<abs(b.z)?t:b;vec3 N=cross(dx,dy);float nl=length(N);if(!(nl>1e-12)){o=vec4(1.,fract(z*.05),0.,1.);return;}N/=nl;
+ float ph=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283;float R=.75;float sr=R/(z*uPj.y);float occ=0.;for(int i=0;i<12;i++){float q=(float(i)+.5)/12.;float a=ph+float(i)*2.39996;vec2 u=uC+vec2(cos(a)*uPj.y/uPj.x,sin(a))*q*min(sr,.16)*.5;vec3 d=P(u)-p;float l2=dot(d,d);float k=max(dot(d,N)-.02*z*.12-.015,0.)/(l2+.02);occ+=k*max(0.,1.-l2/(R*R*1.4));}
  float ao=clamp(1.-occ/12.*1.55,0.,1.);o=vec4(mix(ao,1.,smoothstep(45.,85.,z)),fract(z*.05),0.,1.);}`;
 const FS_BLUR = `#version 300 es
 precision highp float;in vec2 vU;out vec4 o;uniform sampler2D uTex;uniform vec2 uPx;void main(){float c=texture(uTex,vU).g,s=0.,w=0.;for(int y=-2;y<2;y++)for(int x=-2;x<2;x++){vec2 q=texture(uTex,vU+(vec2(x,y)+.5)*uPx).rg;float k=exp(-abs(q.y-c)*60.)+.001;s+=q.x*k;w+=k;}o=vec4(s/w,c,0.,1.);}`;
