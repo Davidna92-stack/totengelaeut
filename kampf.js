@@ -88,7 +88,7 @@ function ringen(a, dt, d) { // d: Abstand vom Ziel bis zum Rand des Gegners
   if (a.sturm) return ansturm(a, dt, d, zu); if (a.atk) return monAtk(a, dt, d);
   if (a.trink > 0) { a.trink -= dt; a.act = 'drink'; a.spd *= .8; turn(a, zu, 5, dt); if (a.trink <= 0) { a.hp = Math.min(a.hpMax, a.hp + a.hpMax * .35); AU.play('heal', .6); G.burst(a.x, a.y + 1, a.z, 18, [1.2, .25, .2], 1.2, { gr: -1 }); say3(a, 'Geheilt'); } return; }
   if (mensch && a.weapon && p.swing && p.swing !== a.sawS && d < 3.6) { // sieht den Hieb kommen: Deckung oder Satz zurück
-    a.sawS = p.swing; const l = G.lvlOf(a), r = Math.random(); if (r < Math.min(.46, .10 + l * .026) * (p.swing.wk ? .45 : 1)) { a.guard = .55; a.dran = 0; } else if (r > 1 - Math.min(.26, .03 + l * .015) && !(a.dran > 0)) { a.rueck = a.hopp = .36; AU.play('evade', .5); }
+    a.sawS = p.swing; const l = G.lvlOf(a), r = Math.random(); if (r < Math.min(.30, .06 + l * .016) * (p.swing.wk || p.swing.fin ? .4 : 1)) { a.guard = .5; a.dran = 0; } else if (r > 1 - Math.min(.26, .03 + l * .015) && !(a.dran > 0)) { a.rueck = a.hopp = .36; AU.play('evade', .5); }
   }
   if (a.guard > 0) { a.act = 'block'; a.spd *= .8; turn(a, zu, 8, dt); return; }
   if (a.rip) { a.rip = 0; if (d < m.re) { angriffWahl(a); a.atk.t = .14; a.dran = 2; return; } }
@@ -115,7 +115,7 @@ function ansturm(a, dt, d, zu) {
   if (s.ph === 1) {
     const v = m.boss ? 10 : 11; if (!s.hit) s.y += clamp(angDiff(s.y, zu), -.75 * dt, .75 * dt) * (d > 1.6 ? 1 : 0); a.yaw = s.y; const wand = s.t > .1 && (World.inside(a.x + Math.sin(s.y) * (a.r + .5), a.y + .7, a.z + Math.cos(s.y) * (a.r + .5), .05) || a.zone === 'world' && World.near(a.x + Math.sin(s.y) * (a.r + .4), a.z + Math.cos(s.y) * (a.r + .4)).some(c => c.tree && Math.hypot(a.x + Math.sin(s.y) * (a.r + .4) - c.x, a.z + Math.cos(s.y) * (a.r + .4) - c.z) < c.r + .15));
     const r = wand ? 0 : move(a, Math.sin(s.y) * v, Math.cos(s.y) * v, dt); a.spd = lerp(a.spd, r, 1 - Math.exp(-dt * 14)); a.act = 'run'; s.w += r * dt; if (Math.random() < dt * 22) G.puff(a.x, a.y + .12, a.z, 1, [.24, .20, .14], .9, { o: .35, s: .2, ds: .7 });
-    if (!s.hit && d < .8 && Math.abs(angDiff(a.yaw, zu)) < 1 && Math.abs(p.y - a.y) < 1.5) { s.hit = 1; s.L = s.w + 2.4; const h = p.hp; hurt(p, m.at * 1.3, a, { unb: 1 }); if (p.hp < h && p.hp > 0) { p.stag = Math.max(p.stag || 0, .55); p.fw = [Math.sin(s.y) * 8, Math.cos(s.y) * 8, .28]; G.shake = Math.max(G.shake, .32); } }
+    if (!s.hit && d < .8 && Math.abs(angDiff(a.yaw, zu)) < 1 && Math.abs(p.y - a.y) < 1.5 && !(p.isP && (s.over || (s.over = drunter(a))))) { s.hit = 1; s.L = s.w + 2.4; const h = p.hp; hurt(p, m.at * 1.3, a, { unb: 1 }); if (p.hp < h && p.hp > 0) { p.stag = Math.max(p.stag || 0, .55); p.fw = [Math.sin(s.y) * 8, Math.cos(s.y) * 8, .28]; G.shake = Math.max(G.shake, .32); } }
     if (s.t > .15 && r < v * .3) { a.sturm = null; a.dran = 0; a.cd = 1.4; a.stun = a.open = m.boss ? 1.8 : 2.3; a.pz = 0; G.shake = Math.max(G.shake, .2); AU.play('slam'); G.puff(a.x + Math.sin(a.yaw) * a.r, a.y + .5, a.z + Math.cos(a.yaw) * a.r, 10, [.25, .2, .14], 1.6, { o: .5, s: .3 }); G.star(a.x, a.y + S, a.z, [3, 2.2, 1], .9, .18); say3(a, 'Angerannt!'); return; }
     if (s.w > s.L) { s.ph = 2; s.t = 0; if (!s.hit) a.open = 1.25; } return;
   }
@@ -127,6 +127,8 @@ function versetzen(a) {
   const p = meint(a), rauch = () => { const c = a.look && a.look.col || [.35, .3, .5]; G.puff(a.x, a.y + 1, a.z, 12, c.map(v => v * .5), 1.3, { o: .5, s: .35, ds: .9 }); G.ring(a.x, a.y + .9, a.z, c.map(v => v * 1.6), .2, 6, .3); G.flash(a.x, a.y + 1.2, a.z, c.map(v => v * 3), 7, .25); };
   for (let i = 0; i < 18; i++) { const w = rnd(TAU), r = rnd(6.2, 9.4), x = p.x + Math.sin(w) * r, z = p.z + Math.cos(w) * r; if (!begehbar(a.zone, x, z)) continue; const y = a.zone === 'world' ? World.ground(x, z, World.height(x, z) + .4) : 0; if (!freiSicht(x, y, z, p.x, p.y, p.z)) continue; rauch(); a.x = a.lx0 = x; a.z = a.lz0 = z; a.y = y; a.vx = a.vz = 0; a.yaw = w + Math.PI; a.kw = a.kb = w; a.cd = .5; a.siT = 0; AU.play('evade'); rauch(); return 1; } return 0;
 }
+/* Bisse, Scheren und kleine Rammstöße gehen unter dem Sprung hindurch */
+const drunter = a => { const p = G.p; if (!(p.air && p.y - a.y > .42) || a.rig === 'human' || a.rig === 'wisp' || a.rig === 'vogel' || a.m.big || a.m.magic) return false; p.edge = Math.max(p.edge || 0, 1.2); AU.play('evade'); G.star(p.x, p.y + .3, p.z, [.5, 1.2, 1.1], .7, .18); say3(p, 'Übersprungen'); return true; };
 /* Ein laufender Angriff */
 function monAtk(a, dt, d) {
   const p = meint(a), m = a.m, k = a.atk, mensch = a.rig === 'human', S = a.look && a.look.scale || 1, zu = Math.atan2(p.x - a.x, p.z - a.z);
@@ -143,10 +145,10 @@ function monAtk(a, dt, d) {
     else if (m.magic) { const x = a.x, y = a.y + 1.3, z = a.z, q = Math.hypot(p.x - x, p.z - z), v = 11; G.shots.push({ x, y, z, vx: (p.x - x) / q * v, vy: (p.y + 1.1 - y) / q * v, vz: (p.z - z) / q * v, k: 'wisp', d: m.at, own: a, life: 2 }); AU.play('fire'); }
     else { AU.play('swing'); if (k.a === 'slam') { G.shake = .3; AU.play('slam'); const x = a.x + Math.sin(a.yaw) * 2.2, z = a.z + Math.cos(a.yaw) * 2.2; G.burst(x, a.y + .2, z, 26, [.32, .28, .22], 4, { o: .7, k: 1, s: .3, ds: .6, gr: 2 }); }
       if (k.ring) { if (a.k === 'glockner') AU.bell(1); else AU.play('slam'); for (let i = 0; i < 60; i++) { const q = i / 60 * TAU; G.part({ x: a.x, y: a.y + .5, z: a.z, vx: Math.cos(q) * 13, vy: 0, vz: Math.sin(q) * 13, s: .35, ds: .7, r: .25, g: 1, b: .8, life: .75, k: 1 }); } if (d < 9 && !p.air) hurt(p, m.at * .7, a, { magic: 1 }); }
-      else if (d < m.re && Math.abs(p.y - a.y) < 2.6 && Math.abs(angDiff(a.yaw, zu)) < (m.big ? .8 : .95)) hurt(p, m.at * (k.unb ? 1.35 : 1), a, { unb: k.unb }); } }
+      else if (d < m.re && Math.abs(p.y - a.y) < 2.6 && Math.abs(angDiff(a.yaw, zu)) < (m.big ? .8 : .95) && !(p.isP && !k.leap && drunter(a))) hurt(p, m.at * (k.unb ? 1.35 : 1), a, { unb: k.unb }); } }
   if (a.atk !== k) return; // pariert oder geklirrt
   if (k.kn > 0 && k.t > .78 && d < m.re + 1.4) { a.atk = { t: .14, a: mensch && !m.swing ? (a.wlen || 0) > 1.02 ? pick(['t0', 't1', 't2']) : a.weapon ? pick(['s0', 's1', 's2', 's3']) : k.a : k.a, hit: 0, unb: 0, kn: k.kn - 1, hl: k.kn === 1 && Math.random() < .4 ? .3 : 0, kette: 1, sig: 1 }; AU.play('swing', .4); return; }
-  if (k.t >= 1) { a.atk = null; a.dran = 0; a.cd = rnd(.45, m.big ? 1.5 : 1.35) * (m.boss ? .8 : 1); a.str = Math.random() < .5 ? 1 : -1; const ar = kart(a); if (ar !== 'wand' && ar !== 'fern' && ar !== 'tot' && (!m.boss || Math.random() < .5)) { a.rueck = rnd(.5, .95); if (ar === 'mensch' && G.lvlOf(a) > 7 && Math.random() < .35) a.rueck = a.hopp = .4; } }
+  if (k.t >= 1) { a.atk = null; a.dran = 0; const allein = RG.L.length < 2; a.cd = rnd(.45, m.big ? 1.5 : 1.35) * (m.boss ? .8 : 1) * (allein ? .7 : 1); a.str = Math.random() < .5 ? 1 : -1; const ar = kart(a); if (ar !== 'wand' && ar !== 'fern' && ar !== 'tot' && (!m.boss || Math.random() < .5) && (!allein || Math.random() < .55)) { a.rueck = rnd(.5, .95); if (ar === 'mensch' && G.lvlOf(a) > 7 && Math.random() < .35) a.rueck = a.hopp = .4; } }
 }
 /* Zwei Klingen treffen sich: Funken, beide taumeln auseinander */
 function klirren(a) {
@@ -223,16 +225,33 @@ function helfer(a, dt) {
 /* ---------- Der Held ---------- */
 /* Hieb nach Richtung: l und r schlagen dorthin und gehen einen Schritt mit, v sticht oder spaltet, z schneidet und springt zurück, leer ist die gewohnte Folge */
 const richtung = () => { const p = G.p; if (Math.hypot(G.inp.mx, G.inp.mz) < .4) return ''; const f = G.focus, b = f && dist2(f, p) < 7 ? Math.atan2(f.x - p.x, f.z - p.z) : G.cam.yaw, q = angDiff(b, moveYaw()), w = Math.abs(q); return w < .8 ? 'v' : w > 2.3 ? 'z' : q > 0 ? 'l' : 'r'; };
+/* Schlagfolge nach Können (Einhand oder Zweihand): So viele Hiebe sitzen hintereinander. Ab Kämpfer ist der letzte ein Abschluss, der jede Deckung bricht, ab Meister steckt ein Drehhieb darin. */
+const folge = kn => kn < 20 ? 2 : kn < 30 ? 3 : kn < 45 ? 4 : kn < 60 ? 5 : kn < 75 ? 6 : kn < 90 ? 7 : 8;
+const FOLGT = [[20, 'drei Hiebe hintereinander'], [30, 'vier Hiebe, der letzte bricht jede Deckung'], [45, 'fünf Hiebe'], [60, 'sechs Hiebe, darin ein Drehhieb'], [75, 'sieben Hiebe'], [90, 'acht Hiebe, der letzte ist ein Sprunghieb']];
 function startSwing(i, n, heavy, good) {
-  const p = G.p, w = p.eq.w && IT[p.eq.w], two = w && w.two, L = CHAIN(w), f0 = G.focus; let ri = heavy ? '' : richtung();
+  const p = G.p, w = p.eq.w && IT[p.eq.w], two = w && w.two, L = CHAIN(w); if (G.opt.al !== 0) hiebziel(); const f0 = G.focus; let ri = heavy ? '' : richtung();
   if (Math.hypot(G.inp.mx, G.inp.mz) > .5 && (!f0 || dist2(f0, p) > 1.2 && ri !== 'v')) { const y = moveYaw(); let b = null, bs = .62; for (const a of G.nah) if (a !== p && a !== f0 && a.foe && a.hp > 0 && a.zone === G.zone && a.act !== 'knock' && dist2(a, p) < 4.8) { const q = Math.abs(angDiff(y, Math.atan2(a.x - p.x, a.z - p.z))); if (q < bs) { bs = q; b = a; } } if (b) { G.focus = b; if (ri) ri = 'v'; } } // steht dort ein anderer Gegner, gilt der Hieb ihm
   const foes = heavy ? G.nah.filter(a => a.foe && a.hp > 0 && a.zone === G.zone && dist2(a, p) < 4).length : 0, lauf = !heavy && !n && w && p.spd > 4.3 && (!ri || ri === 'v') ? 1 : 0;
-  const nm = heavy ? (!w ? 'punch' : foes > 1 || (n > 1 && !two) ? 'h1' : 'h0') : !w ? L[i % 2] : lauf ? two ? 't2' : 's2' : ri === 'l' ? two ? 't0' : 's0' : ri === 'r' || ri === 'z' ? two ? 't1' : 's1' : ri === 'v' ? two ? 't2' : i % 2 ? 's2' : 's3' : L[i % L.length];
-  const kn = two ? p.zwei : p.mel, cost = heavy ? tal('wucht') ? 18 : 28 : (two ? 13 : 9) + lauf * 6, tired = p.sta < cost * .6, wk = n > 0 && (ri === 'l' && p.lri === 'r' || ri === 'r' && p.lri === 'l') ? 1 : 0; p.lri = ri; p.wkn = wk ? (p.wkn || 0) + 1 : 0; if (p.wkn >= 3 && kn >= 30) { p.wkn = 0; p.edge = Math.max(p.edge || 0, 1.3); say3(p, 'Klingentanz'); }
-  p.sta = Math.max(0, p.sta - cost); p.staD = heavy ? .9 : .55; p.swing = { a: nm, i, n, t: 0, ri, wk, lauf, kf: lauf ? 1.3 : ri === 'z' ? .85 : nm === 's2' || nm === 't2' ? 1.14 : wk ? 1.1 : 1, dur: SWING[nm].dur * (tired ? 1.35 : 1) * (kn < 30 ? 1.09 : 1) * (wk ? .86 : 1) / (1 + kn / 300), hit: 0, heavy, good, tired, kn, seen: new Set() };
-  const f = G.focus; if (f && dist2(f, p) < 7) p.yaw += clamp(angDiff(p.yaw, Math.atan2(f.x - p.x, f.z - p.z)), -1.6, 1.6); else if (Math.hypot(G.inp.mx, G.inp.mz) > .3) p.yaw = moveYaw(); setTimeout(() => AU.play(two || heavy ? 'swing2' : 'swing'), p.swing.dur * 300); if (heavy || n > 0 || lauf || Math.random() < .5) AU.voc('effort', 0, heavy || lauf ? .42 : .22 + Math.min(n, 4) * .05);
+  const kn = two ? p.zwei : p.mel, fin = !heavy && w && kn >= 30 && n === folge(kn) - 1 ? 1 : 0, dreh = !heavy && !fin && w && kn >= 60 && n === 3 ? 1 : 0; if (fin || dreh) ri = '';
+  const nm = heavy ? (!w ? 'punch' : foes > 1 || (n > 1 && !two) ? 'h1' : 'h0') : fin ? kn >= 90 ? 'h0' : kn >= 60 ? 'h1' : two ? 't2' : 's2' : dreh ? 'h1' : !w ? L[i % 2] : lauf ? two ? 't2' : 's2' : ri === 'l' ? two ? 't0' : 's0' : ri === 'r' || ri === 'z' ? two ? 't1' : 's1' : ri === 'v' ? two ? 't2' : i % 2 ? 's2' : 's3' : L[i % L.length];
+  const wk = n > 0 && (ri === 'l' && p.lri === 'r' || ri === 'r' && p.lri === 'l') ? 1 : 0; p.lri = ri; p.wkn = wk ? (p.wkn || 0) + 1 : 0; if (p.wkn >= 3 && kn >= 30) { p.wkn = 0; p.edge = Math.max(p.edge || 0, 1.3); say3(p, 'Klingentanz'); }
+  p.swing = { a: nm, i, n, t: 0, ri, wk, lauf, fin, dreh, kf: fin ? kn >= 90 ? 1.9 : 1.55 : dreh ? .9 : lauf ? 1.3 : ri === 'z' ? .85 : nm === 's2' || nm === 't2' ? 1.14 : wk ? 1.1 : 1, dur: SWING[nm].dur * (kn < 20 ? 1.18 : kn < 30 ? 1.12 : 1.08) * (wk ? .86 : 1) * (fin ? .84 : dreh ? .72 : 1) * (heavy && tal('wucht') ? .85 : 1) / (1 + kn / 260), hit: 0, heavy, good, kn, seen: new Set() };
+  const f = G.focus; if (f && dist2(f, p) < 7) p.yaw += clamp(angDiff(p.yaw, Math.atan2(f.x - p.x, f.z - p.z)), -1.6, 1.6); else if (Math.hypot(G.inp.mx, G.inp.mz) > .3) p.yaw = moveYaw(); setTimeout(() => AU.play(two || heavy || fin ? 'swing2' : 'swing'), p.swing.dur * 300); if (heavy || fin || lauf || n > 0 && Math.random() < .6 || Math.random() < .4) AU.voc('effort', 0, heavy || lauf || fin ? .42 : .20 + Math.min(n, 4) * .04);
 }
 /* Bewegung im Hieb zusätzlich zum Vorstoß: seitlicher Schritt oder Satz zurück */
 const hiebSchritt = (s, h, yaw, v) => { if (s.ri === 'l' || s.ri === 'r') { if (s.t > .10 && s.t < h + .06) { const q = (s.ri === 'l' ? 1 : -1) * 2.7; v[0] += Math.cos(yaw) * q; v[1] -= Math.sin(yaw) * q; } } else if (s.ri === 'z' && s.t > h + .02) { const q = s.t < h + .36 ? 6.4 : 1; v[0] = -Math.sin(yaw) * q; v[1] = -Math.cos(yaw) * q; } };
 /* Könnensstufe: 0 Anfänger (beide Hände am Griff), 1 Kämpfer, 2 Meister. Gegner richten sich nach ihrer Stufe. */
 const kstVon = l => l < 5 ? 0 : l < 12 ? 1 : 2;
+
+/* ---------- Lernen ---------- */
+/* Lehrer rufen das über die Oberfläche: Mana steigt je Lektion um zehn, alles andere um fünf. Neue Schlagfolgen werden angesagt. */
+G.lektion = f => { const p = G.p, v0 = p[f]; p[f] += f === 'mpMax' ? 10 : 5; if (f === 'mpMax') p.mp += 10; if (f === 'mel' || f === 'zwei') for (const [ab, was] of FOLGT) if (v0 < ab && p[f] >= ab) UI.banner(f === 'mel' ? 'Einhand' : 'Zweihand', was); if (f === 'bowS' && [30, 60, 90].some(q => v0 < q && p[f] >= q)) UI.banner('Bogen', 'Du spannst schneller'); };
+/* Was das Können gerade bringt, in einem Satz für Lehrer und Heldenseite */
+G.koennen = f => { const v = G.p[f]; if (f === 'bowS') return `${(1.35 / (1.4 + v * .026)).toFixed(1).replace('.', ',')} Sekunden je Schuss`; const n = FOLGT.find(q => v < q[0]); return `${folge(v)} Hiebe${v >= 30 ? ' mit Abschluss' : ''}${n ? `, ab ${n[0]}: ${n[1]}` : ''}`; };
+{ const i0 = Content.install; Content.install = () => { i0(); const r0 = G.restore, f0 = G.fresh; G.fresh = (...a) => { const r = f0(...a); G.flag.f14 = 1; return r; }; G.restore = s => { const r = r0(s); if (!G.flag.f14) { G.flag.f14 = 1; for (const c in ZIRKEL) if (G.p.tal[c]) G.p.mpMax += ZIRKEL[c] - 10; } return r; }; }; }
+
+/* ---------- Essen im Gehen ---------- */
+/* Ein Tipp nimmt die Speise, die zur Wunde passt: die kleinste, die reicht, sonst die größte. Rohes Fleisch und Kräuter bleiben im Beutel. Sie heilt langsam, ein Treffer unterbricht sie. */
+const ESSBAR = id => { const it = IT[id]; return it && it.t === 'f' && it.hp > 0 && id !== 'roh'; };
+G.speisen = () => { const v = G.p.inv; let n = 0; for (const id in v) if (v[id] > 0 && ESSBAR(id)) n += v[id]; return n; };
+G.quickEat = () => { const p = G.p; if (G.mode !== 'play' || p.hp <= 0 || p.swim) return; if (p.swing || p.roll > 0 || p.shoot || p.casting) return merke('quickEat'); const L = Object.keys(p.inv).filter(id => p.inv[id] > 0 && ESSBAR(id)).sort((a, b) => IT[a].hp - IT[b].hp); if (!L.length) { AU.play('locked'); return UI.toast('Nichts Essbares im Beutel. Händler und Wirte verkaufen etwas.'); } const fehlt = p.hpMax - p.hp - (p.heal || 0); if (fehlt <= 0) return UI.toast(p.heal > 0 ? 'Du kaust noch' : 'Du bist nicht verletzt'); const id = L.find(i => IT[i].hp >= fehlt) || L[L.length - 1]; G.use(id); UI.dirty = 1; say3(p, IT[id].n); };

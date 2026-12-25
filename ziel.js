@@ -4,7 +4,7 @@
 const Ziel = (() => {
   const tier = (...k) => () => G.actors.filter(a => a.mon && k.includes(a.k) && a.hp > 0 && a.st !== 'dead' && a.zone === 'world').map(a => [a.x, a.z]), offen1 = (...L) => () => { for (const f of L) { const r = loes(f); if (r.length) return r; } return []; };
   const ding = (...id) => () => (G.things || []).filter(t => !t.dead && t.con && id.some(i => t.con.startsWith(i)) && (!t.ok || t.ok())).map(t => [t.x, t.z]);
-  const loes = z => { if (!z) return []; if (typeof z === 'function') z = z(); if (!z) return []; if (typeof z === 'string') { const a = G.npc[z]; return a && a.zone === 'world' && a.hp > 0 ? [[a.x, a.z, a.n]] : []; } if (typeof z[0] === 'number') return [z]; return z.flatMap(loes); };
+  const loes = z => { if (!z) return []; if (typeof z === 'function') z = z(); if (!z) return []; if (typeof z === 'string') { const a = G.npc[z]; return a && a.hp > 0 ? [[a.x, a.z, a.n]] : []; } if (typeof z[0] === 'number') return [z]; return z.flatMap(loes); };
   const O = { tor: [-46, 95], zollh: [-29, 109] };
   const R = {
     main: [[() => !G.flag.pass, O.tor], [/Laternenhaus weiß mehr/, () => member() ? 'orlin' : ['isolde', 'korm', 'orlin']], [/gehöre jetzt|Äbtissin|Zurück zu Magister/, 'orlin'], [/zerbrach in drei/, () => ['zunge1', 'zunge2', 'zunge3'].filter(q => G.quests[q] && !G.quests[q].done).map(q => loes(R[q][R[q].length - 1][1])).flat()], [/leeren Sees|Grund des/, () => { const q = World.portals.find(q => q.zone === 'abbey'); return [q.x, q.z]; }], [/./, 'orlin']],
@@ -33,6 +33,17 @@ const Ziel = (() => {
   return {
     R, loes, of(q) {
       const Q = G.quests[q]; if (!Q || Q.done || !R[q]) return []; const s = Q.log[Q.log.length - 1] || ''; try { for (const [m, z] of R[q]) if (typeof m === 'function' ? m() : m.test(s)) { const l = loes(z); return l.map(v => [v[0], v[1], v[2]]); } } catch (e) { if (!Ziel.err) { Ziel.err = 1; console.warn('Ziel', q, e); } } return [];
-    }, near(q) { const p = G.p, l = this.of(q); return l.length ? l.sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.z) - Math.hypot(b[0] - p.x, b[1] - p.z))[0] : null; }
+    },
+    /* Räume: 1 und 2 für die beiden Länder, sonst der Name des Verlieses */
+    raum: (x, z) => { const k = zoneBei(x); return k === 'world' ? z > LAND2 ? 2 : 1 : k; },
+    /* alle Übergänge: [von, x, z, nach, x2, z2] */
+    kanten() { const L = []; for (const q of World.portals) { const d = World.dun[q.zone], r = this.raum(q.x, q.z); L.push([r, q.x, q.z, q.zone, 0, 0]); if (d && d.enter) L.push([q.zone, d.enter.x, d.enter.z + 1.2, r, q.x, q.z]); } for (const t of TUEREN) if (!t.ok || t.ok()) L.push([this.raum(t.x, t.z), t.x, t.z, t.nach === undefined ? 2 : this.raum(t.x2, t.z2), t.x2 || 0, t.z2 || 0]); return L; },
+    /* erster Schritt vom Raum a zum Raum b, und der letzte */
+    suche(a, b) { if (a === b) return null; const K = this.kanten(), von = new Map([[a, null]]), Q = [a]; while (Q.length) { const r = Q.shift(); if (r === b) break; for (const k of K) if (k[0] === r && !von.has(k[3])) { von.set(k[3], k); Q.push(k[3]); } } if (!von.get(b)) return null; const l = []; for (let k = von.get(b); k; k = von.get(k[0])) l.unshift(k); return l; },
+    /* wohin der Held jetzt gehen muss, um zu dieser Stelle zu kommen */
+    weg(v) { const h = G.zone === 'world' ? G.p.z > LAND2 ? 2 : 1 : G.zone, l = this.suche(h, this.raum(v[0], v[1])); return l ? [l[0][1], l[0][2], v[2]] : v; },
+    /* dieselbe Stelle auf der Karte der Oberwelt */
+    aussen(v) { const r = this.raum(v[0], v[1]); if (r === 1 || r === 2) return v; let b = null; for (const o of [1, 2]) { const l = this.suche(r, o); if (l && (!b || l.length < b.length)) b = l; } if (!b) return v; const k = b[b.length - 1]; return [k[4], k[5], v[2]]; },
+    near(q) { const p = G.p, l = this.of(q).map(v => this.weg(v)); return l.length ? l.sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.z) - Math.hypot(b[0] - p.x, b[1] - p.z))[0] : null; }
   };
 })();

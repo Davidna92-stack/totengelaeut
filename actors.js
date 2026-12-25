@@ -336,6 +336,13 @@ function faceFx(a, act, dt) {
   const f = a.fx || (a.fx = new Float32Array(4)), c = a.clock + (a.gp || 0) * 9; const b = c % 3.7, b2 = c % 11.3; let bl = b < .16 ? Math.sin(b / .16 * Math.PI) : b2 > .2 && b2 < .34 ? Math.sin((b2 - .2) / .14 * Math.PI) : 0; if (act === 'sleep' || act === 'dead') bl = 1; else if (a.hitT > 0) bl = .7; const sp = a.isP ? G.heroSpeaks && G.mode === 'talk' : a.speaking;
   const m = sp ? Math.max(0, Math.sin(c * 13.1) * .5 + Math.sin(c * 21.7 + 1) * .35 + .28) * (Math.sin(c * 2.3) > -.82 ? 1 : 0) : SWING[act] ? .55 : a.hitT > 0 ? .8 : act === 'dead' ? .3 : 0; f[0] = bl; f[1] += (Math.min(1, m) - f[1]) * Math.min(1, dt * 24); const k = Math.floor(c * .7), gx = (hash2(k, 3) - .5) * .0052 * (sp ? .4 : 1), gy = (hash2(k, 7) - .5) * .0024; f[2] += (gx - f[2]) * Math.min(1, dt * 26); f[3] += (gy - f[3]) * Math.min(1, dt * 26); return f;
 }
+/* sichtbare Wunden: Farbe und Menge für den Körper */
+const wunden = a => { if (!(a.bl > .02) || typeof Blut === 'undefined' || !stufeB()) return null; const c = blutfarbe(a); if (!c) return null; const v = a.bl4 || (a.bl4 = new Float32Array(4)); v[0] = c[0] * .75; v[1] = c[1] * .75; v[2] = c[2] * .75; v[3] = Math.min(1, a.bl) * (stufeB() > 1 ? 1 : .6); return v; };
+/* Körper ohne Kopf und Kopf ohne Körper: dasselbe Modell zweimal, jeweils mit zusammengezogenen Knochen */
+function kopflos(a, mesh, rows, M, S, bl, dt) {
+  const k = a.kopf, h = cp(M[3]), n = cp(M[2]); for (let i = 0; i < 9; i++) h[i] *= 1e-4; A.tr(n, 0, .335, .005); const L0 = _kl || (_kl = Array.from({ length: BO.N }, () => null)); for (let i = 0; i < BO.N; i++) L0[i] = i === 3 ? h : M[i]; rowsOf(rows, L0, invH, BO.N); GLX.body(mesh, rows, a.flash, null, a.x, a.y + S, a.z, 1.7 * S, null, bl); if (k.c) GLX.put(Mesh.bl_h, n, 1, 1, 1, 0, 0);
+  const z = cp(k.m); A.tr(z, 0, .05, 0); for (let i = 0; i < 9; i++) z[i] *= 1e-4; for (let i = 0; i < BO.N; i++) L0[i] = i === 3 ? k.m : z; const r2 = a.rows2 || (a.rows2 = new Float32Array(81 * 4)); rowsOf(r2, L0, invH, BO.N); GLX.body(mesh, r2, 0, null, k.m[9], k.m[10], k.m[11], .5 * S, a.near ? faceFx(a, 'dead', dt) : null, bl);
+} let _kl = null;
 function drawHuman(a, dt) {
   _m.i = 0; const L = a.look, T = _T, S = L.scale || 1, c = a.clock, act = a.act, sw = SWING[act]; motion(a, dt); a.near = Math.hypot(a.x - G.cam.x, a.z - G.cam.z) < 26; T.fill(0);
   let loco = LOCO[act] && a.v > .25; const v = a.v / S, run = smooth(2.4, 4.2, v);
@@ -378,7 +385,7 @@ function drawHuman(a, dt) {
   // Umhang als gedämpfte Kette
   if (L.cape) { const cs = a.cs || (a.cs = [0, 0, 0, 0, 0, 0]); const f = clamp(a.vf / S, -2, 6), tg = clamp(f * .035 + smooth(2, 6, f) * .42 + Math.max(0, a.lean) * .5, 0, .8) + Math.sin(c * 2.1) * .03 + (f > 2 ? Math.sin(c * 11) * .05 : 0), pb = P[J.sx] + P[J.rx]; for (let i = 0; i < 3; i++) { const t = (i ? tg * .38 : Math.max(tg, -pb * .8)) + (i === 0 ? pb * .55 : pb * .15), w = 9 - i * 1.6; const kk = Math.min(dt, .05); cs[3 + i] += (w * w * (t - cs[i]) - 1.3 * w * cs[3 + i]) * kk; cs[i] = clamp(cs[i] + cs[3 + i] * kk, -.25, 1.4); } A.copy(M[16], M[2]); A.tr(M[16], 0, .25, -.10); A.rx(M[16], cs[0]); A.copy(M[17], M[16]); A.tr(M[17], 0, -.36, -.03); A.rx(M[17], cs[1]); A.copy(M[18], M[17]); A.tr(M[18], 0, -.36, -.03); A.rx(M[18], cs[2]); } else for (const i of [16, 17, 18]) A.copy(M[i], M[2]);
   if (L.bell) { const m = cp(M[3]); A.tr(m, 0, .16, 0); A.rz(m, Math.sin(c * 2.2) * .12); put(Mesh.bell, m, one); }
-  const mesh = bodyMesh(L), rows = a.rows || (a.rows = new Float32Array(81 * 4)); rowsOf(rows, M, invH, BO.N); GLX.body(mesh, rows, a.flash, mesh.hairy && a.near && Math.hypot(a.x - G.cam.x, a.z - G.cam.z) < 7 ? [9, .0062, 760, 1] : null, a.x, a.y + S, a.z, 1.7 * S, a.near ? faceFx(a, act, dt) : null);
+  const mesh = bodyMesh(L), rows = a.rows || (a.rows = new Float32Array(81 * 4)), bl = wunden(a); a.M = M; if (a.kopf) return kopflos(a, mesh, rows, M, S, bl, dt); rowsOf(rows, M, invH, BO.N); GLX.body(mesh, rows, a.flash, mesh.hairy && a.near && Math.hypot(a.x - G.cam.x, a.z - G.cam.z) < 7 ? [9, .0062, 760, 1] : null, a.x, a.y + S, a.z, 1.7 * S, a.near ? faceFx(a, act, dt) : null, bl);
 }
 
 function drawQuad(a, dt) {
@@ -398,7 +405,7 @@ function drawQuad(a, dt) {
     if (sl > .01) { const q = A.pt(M[p], sx, fr ? -H * .28 : -H * .30, (fr ? .30 : .16) * ln * .5); F = [lerp(F[0], q[0], sl), lerp(F[1], groundAt(a, q[0], q[2]) + .01, sl), lerp(F[2], q[2], sl)]; } if (dk > .01) { const q = A.pt(M[p], sx * .9, -H * (.80 - (i % 2) * .16), (fr ? .16 : -.10) + (i % 2) * .08); F = [lerp(F[0], q[0], dk), Math.max(a.y + .02, lerp(F[1], q[1], dk)), lerp(F[2], q[2], dk)]; pit *= 1 - dk; }
     const hk = add(add(F, dk > .5 ? by : [0, 1, 0], fh * Math.cos(pit * .8)), bz, (fr ? -.015 : -.07 - pit * .06) * S - Math.sin(pit * .8) * fh * (fr ? .75 : .55)); const pole = nrm(add(add([0, 0, 0], bz, fr ? -1 : 1), rg, sd * .18)); const E2 = ik(M[t], M[t + 1], h0, hk, pole, l[0] * S, l[1] * S, S); if (fr) for (const m of [M[t], M[t + 1]]) for (let q = 0; q < 3; q++) { m[q] = -m[q]; m[6 + q] = -m[6 + q]; }
     const y = nrm(sub(E2, F)), z0 = add(bz, y, -dt3(bz, y)), z = nrm(z0), x = crs(y, z), m = M[t + 2]; for (let q = 0; q < 3; q++) { m[q] = x[q] * S; m[3 + q] = y[q] * S; m[6 + q] = z[q] * S; m[9 + q] = E2[q]; } A.rx(m, 0); }
-  const rows = a.rows || (a.rows = new Float32Array(81 * 4)); rowsOf(rows, M, mesh.inv, 21); GLX.body(mesh, rows, a.flash, a.near && Q.fur ? Q.fur : null, a.x, a.y + H * S * .6, a.z, ln * 1.3 * S);
+  const rows = a.rows || (a.rows = new Float32Array(81 * 4)); rowsOf(rows, M, mesh.inv, 21); GLX.body(mesh, rows, a.flash, a.near && Q.fur ? Q.fur : null, a.x, a.y + H * S * .6, a.z, ln * 1.3 * S, null, wunden(a));
 }
 const QK = { ratte: 'ratte', keiler: 'keiler', mutter: 'keiler', wolf: 'wolf', luchs: 'luchs' };
 function drawCrawl(a, dt) {
@@ -410,4 +417,4 @@ function drawWisp(a) { _m.i = 0; const r = A.reset(pool()), c = a.clock, dead = 
 const DRAW = { human: drawHuman, quad: drawQuad, crawl: drawCrawl, wisp: drawWisp };
 
 /* alle Körper vorab bauen, damit im Spiel nichts ruckt */
-function* warmBodies() { let n = 0; for (const o of [...Object.values(NPC), ...Object.values(MON)]) { if (o.rig && o.rig !== 'human') continue; bodyMesh(o.look); if (++n % 6 === 0) yield; } for (const k in QK) quadMesh(MON[k].look, QK[k]); yield; }
+function* warmBodies() { let n = 0; for (const o of [...Object.values(NPC), ...Object.values(MON)]) { if (o.land === 2 || o.rig && o.rig !== 'human') continue; bodyMesh(o.look); if (++n % 6 === 0) yield; } for (const k in QK) quadMesh(MON[k].look, QK[k]); yield; }

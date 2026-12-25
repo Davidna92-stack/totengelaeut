@@ -33,11 +33,13 @@ const gebiet = (x, z) => GEBIET.find(g => g[3](x, z)) || GEBIET[GEBIET.length - 
 const STARK = { lindwurm: 4, theodoram: 4, mutter: -1.0, nachtzahn: 3 }, FORM = {};
 /* Art auf eine Stufe bringen: Leben, Schlag, Rüstung und Erfahrung wandern mit */
 const aufStufe = (m, k, l, soll) => { if (l === soll) return m; const key = k + '|' + soll + (m.elite ? 'e' : ''); if (FORM[key]) return FORM[key]; const q = (a, b) => Math.pow((soll + a) / (l + a), b); return FORM[key] = { ...m, lvl: soll, hp: Math.max(8, Math.round(m.hp * q(3, m.boss ? .95 : 1.35))), at: Math.max(4, Math.round(m.at * q(4, m.boss ? .85 : 1))), ar: Math.round((m.ar || 0) * q(3, 1)), xp: Math.max(5, Math.round((m.xp || 0) * q(1, 1.3))) }; };
+/* Wer nur deshalb stärker ist, weil der Held es geworden ist, bringt nicht mehr Erfahrung als früher, höchstens ein wenig. Sonst schaukelt es sich hoch. */
+const gewachsen = (u, o) => { const key = u.key + '|w' + u.lvl + '|' + o.lvl + (o.elite ? 'e' : ''); return FORM[key] || (FORM[key] = { ...o, xp: Math.round(u.xp * (1 + Math.min(.5, (o.lvl - u.lvl) * .05))) }); };
 const passend = (m, k, id, x, z, zone) => {
-  if (!m || m.peace || m.tame || m.fest) return m; const l = G.lvlOf({ m, hpMax: m.hp }); let lo, hi;
+  if (!m || m.peace || m.tame) return m; const l = G.lvlOf({ m, hpMax: m.hp }); if (m.fest) return aufStufe(m, k, l, Math.max(l, Math.min(l + 9, (G.p ? G.p.lvl : 1) - 2))); let lo, hi;
   if (zone !== 'world') { const g = GRUND[zone]; if (!g) return m; [lo, hi] = g; if (m.boss) lo = hi = g[2]; }
   else { const g = gebiet(x, z); lo = g[1]; hi = g[2]; const c = /^([23])\./.exec(id); if (c) { const n = c[1] === '2' ? 3 : 6; if (z < 300) { lo += n - 1; hi += n; } } if (m.boss) lo = hi = hi + (STARK[k] || 2); }
-  if (m.elite) { lo = hi + 1; hi = lo; } return aufStufe(m, k, l, clamp(l, lo, hi));
+  if (m.elite) { lo = hi + 1; hi = lo; } { const s = clamp(l, lo, hi), h = mitwuchs(s, hi, m, id); return h > s ? gewachsen(aufStufe(m, k, l, s), aufStufe(m, k, l, h)) : aufStufe(m, k, l, s); }
 };
 /* Was weit draußen zu klein wirkt, wird durch etwas ersetzt, das dorthin gehört */
 { const fern = { wildhund: 'warg', wolf: 'warg', keiler: 'mooshorn', schlammkeiler: 'mooshorn', kobold: 'pirat' }, mittel = { wildhund: 'aschwolf', kobold: 'wegelagerer', keiler: 'mooshorn', schlammkeiler: 'mooshorn', assel: 'dornkriecher' }; for (const c of [1, 2, 3]) for (const s of SPAWN[c] || []) { const g = gebiet(s[1], s[2]); if (g[1] >= 12 && fern[s[0]]) s[0] = fern[s[0]]; else if (g[1] >= 7 && mittel[s[0]]) s[0] = mittel[s[0]]; } }
