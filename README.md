@@ -1,4 +1,4 @@
-# Totengeläut
+# Hades
 
 Ein 3D-Rollenspiel für Handy und Computer. Reine Webseite, kein Bauschritt nötig.
 

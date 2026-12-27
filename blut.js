@@ -71,7 +71,7 @@ const Blut = {
 
 /* ---------- Es bleibt gefährlich ---------- */
 /* Ab Stufe drei wird es ernst: Je nach Art stecken Gegner mehr ein und treffen härter. Sonst wären Gleichstarke nach drei Hieben tot. [Leben, Schlag] bei voller Wirkung ab Stufe acht. */
-const ZAEH = { mensch: [2.0, 1.22], rudel: [1.7, 1.18], stoss: [2.1, 1.5], panzer: [1.75, 1.36], tot: [2.0, 1.34], wand: [1.8, 1.10], fern: [1.75, 1.25], herr: [2.9, 1.2] };
+const ZAEH = { mensch: [2.0, 1.22], rudel: [1.7, 1.18], stoss: [2.1, 1.5], panzer: [1.75, 1.36], tot: [2.0, 1.34], wand: [1.8, 1.10], fern: [1.75, 1.25], herr: [5.2, .68] };
 const artM = m => m.boss ? 'herr' : m.magic || m.rig === 'wisp' ? 'fern' : m.big ? 'wand' : STOSS[m.key] ? 'stoss' : m.rig === 'quad' || m.key === 'spinne' ? 'rudel' : m.rig === 'crawl' ? 'panzer' : m.look && m.look.zomb ? 'tot' : 'mensch';
 const haerte = (m, i) => { if (!m || m.peace || m.tame) return 1; const b = MON[m.key]; return 1 + (ZAEH[artM(m)][i] - 1) * smooth(2.5, 8, m.lvl || 3) * (b && b.hp < 45 && !m.boss ? .4 : 1); };
 { const i0 = Content.install; Content.install = () => { i0(); for (const k in MON) MON[k].key = k; }; }

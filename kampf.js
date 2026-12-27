@@ -133,8 +133,8 @@ const drunter = a => { const p = G.p; if (!(p.air && p.y - a.y > .42) || a.rig =
 function monAtk(a, dt, d) {
   const p = meint(a), m = a.m, k = a.atk, mensch = a.rig === 'human', S = a.look && a.look.scale || 1, zu = Math.atan2(p.x - a.x, p.z - a.z);
   if (k.kn === undefined) { const l = G.lvlOf(a), r = Math.random(); k.kn = m.big || m.magic || k.sp || k.leap ? 0 : l >= 12 ? r < .30 ? 2 : r < .62 ? 1 : 0 : l >= 5 ? r < .34 ? 1 : 0 : 0; k.hl = l >= 8 && !k.kette && !k.stampf && Math.random() < .26 ? rnd(.22, .55) : 0; }
-  if (k.hl > 0 && k.t > .33) { k.hl -= dt; turn(a, zu, m.big ? 1.6 : 4, dt); } else k.t += dt * (a.ph2 ? 1.16 : 1) / (m.dur * (k.unb ? 1.22 : 1) * (k.stampf ? .75 : 1));
-  if (!k.sig && k.t > .10) { k.sig = 1; const h = a.y + (mensch ? 1.75 : .8) * S, q = a.tip || [a.x, h, a.z]; G.star(q[0], q[1], q[2], k.unb ? [3.6, .35, .2] : [1.7, 1.5, 1.1], k.unb ? 1.1 : .5, k.unb ? .34 : .2); if (k.unb) { AU.play('warn'); G.flash(q[0], q[1], q[2], [2.6, .3, .15], 7, .35); } }
+  if (k.hl > 0 && k.t > .33) { k.hl -= dt; turn(a, zu, m.big ? 1.6 : 4, dt); } else { /* Langsam ausholen, schnell zuschlagen, danach braucht die Waffe ihre Zeit: So kann man es lesen */ const v = k.kette ? 1 : k.t < .34 ? .76 : k.t < .56 ? 1.5 : k.t < .80 ? (m.big || k.a === 'slam' ? .50 : k.kn > 0 ? 1.1 : .78) : 1; k.t += dt * v * (a.ph2 ? 1.16 : 1) / (m.dur * (k.unb ? 1.22 : 1) * (k.stampf ? .75 : 1)); }
+  if (!k.sig && k.t > .10) { k.sig = 1; const h = a.y + (mensch ? 1.75 : .8) * S, q = a.tip || [a.x, h, a.z]; G.star(q[0], q[1], q[2], k.unb ? [3.6, .35, .2] : [1.5, 1.3, 1.0], k.unb ? .9 : .26, k.unb ? .34 : .16); if (k.unb) { AU.play('warn'); G.flash(q[0], q[1], q[2], [2.6, .3, .15], 7, .35); } }
   a.act = mensch ? k.a : 's0'; a.at = clamp(k.t, 0, 1); if (k.t < .42 && !k.stampf) turn(a, zu, m.big ? 1.6 : 4, dt); a.spd = lerp(a.spd, 0, dt * 8);
   if (a.rig === 'quad' && k.t > .32 && k.t < .58 && d > .6) { const v = k.leap ? 15 : 5; move(a, Math.sin(a.yaw) * v, Math.cos(a.yaw) * v, dt); } else if (a.k === 'spinne' && k.leap && k.t > .32 && k.t < .58 && d > .6) move(a, Math.sin(a.yaw) * 15, Math.cos(a.yaw) * 15, dt); else if (mensch && !m.magic && !k.stampf && k.t > .22 && k.t < .5 && d > Math.max(.95, m.re * .55)) { const v = m.big ? 3 : 4.2; move(a, Math.sin(a.yaw) * v, Math.cos(a.yaw) * v, dt); }
   const hp = m.swing === 'slam' || k.a === 'slam' ? .56 : .5;
@@ -169,7 +169,7 @@ function flehen(a, dt, d) {
   if (d > 30) { G.gone[a.id] = a.k; G.actors = G.actors.filter(b => b !== a); }
 }
 G.verschonen = a => {
-  if (a.st !== 'gnade' || a.frei) return; const m = a.m, n = Math.round((m.gold || 14) * rnd(.7, 1.1)); a.falsch = 0; a.frei = 9; G.gone[a.id] = a.k; G.kills[a.tag] = (G.kills[a.tag] || 0) + 1; const d = G.lvlOf(a) - G.p.lvl; G.gold(n); G.xp(Math.max(1, Math.round((m.xp || 0) * (d <= -8 ? .08 : d <= -6 ? .2 : d <= -4 ? .5 : 1.2)))); G.flag.milde = (G.flag.milde || 0) + 1; RG.ruf = 0; rufe(a, 'dank', 2);
+  if (a.st !== 'gnade' || a.frei) return; const m = a.m, n = Math.round((m.gold || 14) * rnd(.7, 1.1)); a.falsch = 0; a.frei = 9; G.gone[a.id] = a.k; G.kills[a.tag] = (G.kills[a.tag] || 0) + 1; const d = G.lvlOf(a) - G.p.lvl; G.gold(n); G.xp(Math.max(1, Math.round((m.xp || 0) * xpAnteil(d) * 1.2))); G.flag.milde = (G.flag.milde || 0) + 1; RG.ruf = 0; rufe(a, 'dank', 2);
 };
 /* Tote ohne Herrn setzen sich gelegentlich wieder zusammen. Ein schwerer Schlag, Feuer oder ein Tritt nach dem Liegenden macht Schluss damit. */
 function wiederAuf(t, src, o) {
@@ -194,7 +194,7 @@ function mon(a, dt) {
   if (a.st === 'dead') { a.dt += dt; a.act = 'dead'; a.spd = 0; return; } if (a.fw) stossWeg(a, dt);
   if (a.st === 'liegt') return liegen(a, dt); if (a.st === 'gnade') return flehen(a, dt, d);
   if (a.frozen > 0) { a.frozen -= dt; a.clock -= dt; if (Math.random() < .3) G.part({ x: a.x + rnd(-.5, .5), y: a.y + rnd(1.5), z: a.z + rnd(-.5, .5), vx: 0, vy: .2, vz: 0, s: .08, r: .5, g: .9, b: 1.4, life: .5 }); }
-  a.pz = Math.max(0, (a.pz || 0) - dt * 9); a.open = Math.max(0, (a.open || 0) - dt); a.guard = Math.max(0, (a.guard || 0) - dt);
+  if (G.t - (a.pzT || -9) > 1.6) a.pz = Math.max(0, (a.pz || 0) - dt * 14); /* Wer nachsetzt, hält die Haltung unten; wer sich Zeit lässt, fängt von vorn an */ a.open = Math.max(0, (a.open || 0) - dt); a.guard = Math.max(0, (a.guard || 0) - dt);
   if (a.stun > 0) { a.stun -= dt; a.spd *= .8; a.sturm = null; if (a.rig === 'human' && !a.frozen) a.act = a.open > 0 ? 'stagger' : 'hit'; else if (a.rig === 'quad') a.act = 'idle'; return boden(a, dt); } if (m.peace) return tame(a, dt, d);
   const night = G.time > 21 || G.time < 5.5, pd = p.hp > 0 && G.zone === a.zone ? d : 999, quiet = p.spd < 2.2 ? tal('schl') ? .3 : .6 : 1, zomb = m.look.zomb, voll = m.si * (m.boss ? .85 : .62) * quiet, nah = Math.max(2.6, voll * .55), sieht = merkt(a, quiet), zu = pd < 40 && andrer(a);
   if (a.st === 'idle' || a.st === 'sleep') {
