@@ -45,18 +45,18 @@ const KLEID = {
     const k = ohne ? 'leib' : 'ganz', alt = (s.vm ||= {})[k]; if (alt) return alt; const b = new SB(), f = s.s / 32767, n = s.n, weg = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
       const x = s.P[i * 3] * f, y = s.P[i * 3 + 1] * f + .92, z = s.P[i * 3 + 2] * f, y3 = s.R[i] / 10000, q = s.A[i]; let W, B, sw = 0; if (ohne && (y > 1.503 || y > 1.475 && Math.abs(x) < .066)) weg[i] = 1;
-      if (y3) { const q1 = clamp((.88 - y3) / .42, 0, .82), li = smooth(-.07, .07, x), kn = clamp((.50 - y3) / .30, 0, .55); B = [0, 10, 13, li > .5 ? 11 : 14]; W = [1 - q1, q1 * li * (li > .5 ? 1 - kn : 1), q1 * (1 - li) * (li > .5 ? 1 : 1 - kn), q1 * Math.max(li, 1 - li) * kn]; sw = clamp((.86 - y3) / .7, 0, .8); }
+      if (y3) { const q1 = clamp((.88 - y3) / .60, 0, .50), li = smooth(-.12, .12, x), kn = 0; B = [0, 10, 13, li > .5 ? 11 : 14]; W = [1 - q1, q1 * li * (li > .5 ? 1 - kn : 1), q1 * (1 - li) * (li > .5 ? 1 : 1 - kn), q1 * Math.max(li, 1 - li) * kn]; sw = clamp((.86 - y3) / .7, 0, .8); }
       else { B = [0, 1, 2, 3].map(j => s.B[i * 4 + j]); W = [0, 1, 2, 3].map(j => s.W[i * 4 + j] / 255); }
       const g = W[0] + W[1] + W[2] + W[3] || 1, l = Math.hypot(s.N[i * 3], s.N[i * 3 + 1], s.N[i * 3 + 2]) || 1; b.v.push(x, y, z, s.N[i * 3] / l, s.N[i * 3 + 1] / l, s.N[i * 3 + 2] / l, sw, 1, q & 6 ? 0 : 1, q & 2 ? 0 : 1, q & 1 ? 25 : 24, s.U[i * 2] / 655.35, s.U[i * 2 + 1] / 655.35); b.sk.push(...B, ...W.map(w => w / g)); b.n++;
     }
-    const sieb = I => { const o = []; for (let t = 0; t < I.length; t += 3) if (!(weg[I[t]] && weg[I[t + 1]] && weg[I[t + 2]])) o.push(I[t], I[t + 1], I[t + 2]); return o; }; b.i = sieb(s.I); const m = GLX.mesh(b.v, b.i, b.sk, s.I2 ? sieb(s.I2) : undefined); m.nv = b.n; m.kleid = s; m.geteilt = 1; return s.vm[k] = m;
+    const sieb = I => { const o = []; for (let t = 0; t < I.length; t += 3) if (!(weg[I[t]] && weg[I[t + 1]] && weg[I[t + 2]])) o.push(I[t], I[t + 1], I[t + 2]); return o; }; b.i = sieb(s.I); const fern = s.I2 ? sieb(s.I2) : undefined; let za = null; if (s.an) { za = Haende.arme(b); b.i = Haende.ersetze(b, b.i, za); } const m = GLX.mesh(b.v, b.i, b.sk, fern); m.nv = b.n; if (za) { m.inv = za.inv; m.sch = za.sch; m.hB = za.B; } m.kleid = s; m.geteilt = 1; return s.vm[k] = m;
   },
   /* Kopfsatz h auf einen Körper setzen: an = Verschiebung und Größe, ges = Kiefer- und Lidmaße an ihrem neuen Ort */
   setzkopf(m, L, h, an) {
-    const sc = (an[3] ? 1 + .35 * (an[3] / h.ipd - 1) : 1) * (L.kopfs || 1), o = [an[0], an[4] - h.kinn * sc, an[5] || 0]; m.zu = this.mensch(h, 0); m.an = [...o, sc]; m.ges = [h.ges[0] * sc + o[1], h.ges[1] * sc + o[2], h.ges[2] * sc]; const lk = L.hautk || 1; m.ha = L.haar || EINS3; m.hu = [lk, lk, lk];
+    const sc = (an[3] ? 1 + .35 * (an[3] / h.ipd - 1) : 1) * (L.kopfs || 1), o = [an[0], an[4] - h.kinn * sc, an[5] || 0]; m.zu = this.mensch(h, 0); m.an = [...o, sc]; m.ges = [h.ges[0] * sc + o[1], h.ges[1] * sc + o[2], h.ges[2] * sc]; const lk = L.hautk || 1; m.ha = L.haar || EINS3; m.hu = L.fahl ? L.fahl.map(q => q * lk) : [lk, lk, lk];
   },
   leute(L, s, h) {
-    const m = Object.create(this.mensch(s, h ? 1 : 0)); m.geteilt = 1; m.kleid = s; m.ton = L.ton || EINS3; m.hu = EINS3; m.ha = EINS3; if (h) { this.setzkopf(m, L, h, s.an || [0, 1.66, .1, .072, 1.53]); if (s.haut && h.haut) { m.leib = { ton: m.ton, ha: EINS3, hu: hauton(h.haut, s.haut) }; } } else m.ges = s.ges; return m;
+    const m = Object.create(this.mensch(s, h ? 1 : 0)); m.geteilt = 1; m.kleid = s; m.ton = L.ton || EINS3; m.hu = EINS3; m.ha = EINS3; if (h) { this.setzkopf(m, L, h, s.an || [0, 1.66, .1, .072, 1.53]); if (s.haut && h.haut) { m.leib = { ton: m.ton, ha: EINS3, hu: L.fahl ? hauton(h.haut, s.haut).map((q, i) => q * L.fahl[i]) : hauton(h.haut, s.haut) }; } } else m.ges = s.ges; return m;
   },
   /* Vierbeiner nach Bildern (bau/figuren/tier.py): ein Netz je Satz, Gelenke und Maße stehen in der Kopfzeile. Stoff 27 ist Fell, 24 ein dünnes Blatt mit Ausschnitt, 25 glatt */
   tier(s, art, ft = [1, 1, 1]) {

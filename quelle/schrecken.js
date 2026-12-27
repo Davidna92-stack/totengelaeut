@@ -2,11 +2,11 @@
 /* Schreckensorte: das Feld mit der siebten Vogelscheuche, das Schlachthaus im Düsterwald, die sieben Knienden am Nordhang.
    Jeder Ort steht für sich und gehört zum Faden um Hades. Lädt nach klug.js und vor ziel.js. */
 {
-  const SCH = [-119, 176], HAUS = [-180, -24], KNI = [-189, -82], SACK = 0xb39a68, KALK = 0xa8a094;
+  const SCH = [-113, 148], HAUS = [-180, -24], KNI = [-189, -82], SACK = 0xb39a68, KALK = 0xa8a094;
   Object.assign(QUEST, { scheuche: { n: 'Die siebte Vogelscheuche' }, fleisch: { n: 'Dienstag: Schwein' }, knien: { n: 'Die sieben Knienden' } });
   Object.assign(QI, { scheuche: [2, 2, 'Hargenflur', 'berta'], fleisch: [2, 4, 'Düsterwald', null], knien: [2, 6, 'Nordhang', null] });
   const an = (q, s) => { if (!G.quests[q]) G.quest(q, s); }, da = (x, z, r) => G.zone === 'world' && Math.hypot(G.p.x - x, G.p.z - z) < r, hadesTon = k => { if (typeof MUS !== 'undefined' && MUS.hades) MUS.hades(k); }, hNote = s => { const q = G.quests.hades; if (q && !q.done) G.note('hades', s); };
-  const puppe = (id, x, z, yaw, n, L, o = {}) => { const a = makeMon('raeuber', x, z, id, 'leiche'); Object.assign(a, { n, k: 'leiche', look: LK({ ...L }), yaw, hp: 0, st: 'weg', dt: 99, dkT: 9, dv: 1, foe: 0, drawn: 0, weapon: null, hideW: 1, loot: {}, bl: 0, leiche: 1, clock: 1, y: World.height(x, z) }, o); G.actors.push(a); return a; };
+  const puppe = (id, x, z, yaw, n, L, o = {}) => { const a = makeMon('raeuber', x, z, id, 'leiche'); Object.assign(a, { n, k: 'leiche', look: L === LUMP ? LK({ ...L }) : Menschen.kleide(LK({ ...L }), id, { fahl: 1 }), yaw, hp: 0, st: 'weg', dt: 99, dkT: 9, dv: 1, foe: 0, drawn: 0, weapon: null, hideW: 1, loot: {}, bl: 0, leiche: 1, clock: 1, y: World.height(x, z) }, o); G.actors.push(a); return a; };
   const fallen = (a, k = .5) => { a.eig = null; a.tipp = null; a.st = 'dead'; a.act = 'dead'; a.dt = 0; a.dkT = 0; a.leiche = 0; a.rd = null; a.sto = [rnd(-1, 1), rnd(-1, 1), k]; a.lookY = 0; };
   const holz = (b, c = 0x5a4632) => b.mat(MAT.wood, c);
 

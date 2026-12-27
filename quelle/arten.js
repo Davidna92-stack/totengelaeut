@@ -3,7 +3,7 @@
    Wer wie aussieht, hängt nur an seiner Nummer und bleibt darum nach dem Laden gleich. In einer Gruppe bekommt jeder ein anderes Gesicht, der Erste eines Rudels ab drei Tieren ist der Leitwolf.
    L.basis ist das gebaute Aussehen: Das trägt er, bis sein Satz geladen ist. Lädt nach bestien.js. Eintrag: [Satz, Größe, Farbton bis 1] */
 const ARTEN = {
-  kobold: [['rk1', 1], ['rk2', 1.06], ['rk3', 1], ['rk4', 1.04], ['rk1', .90, [.80, .84, .72]], ['rk3', 1.08, [.86, .72, .62]], ['rk2', .94, [.78, .80, .84]], ['rk4', .92, [.92, .78, .70]]],
+  kobold: [['rk5', 1], ['rk6', 1.06], ['rk7', 1], ['rk8', 1.04], ['rk5', .90, [.80, .84, .72]], ['rk7', 1.08, [.86, .72, .62]], ['rk6', .94, [.78, .80, .84]], ['rk8', .92, [.92, .78, .70]]],
   toter: [['ertr', 1], ['moor', .98, [.72, .88, .86]], ['ertr', 1.04, [.78, .90, .74]], ['ghul', 1, [.82, .92, .88]], ['ertr', .95, [.92, .80, .74]]],
   namenloser: [['ghul', 1], ['moor', 1, [.86, .82, .80]], ['ghul', 1.06, [.78, .70, .66]], ['ertr', .98, [.80, .74, .70]]],
   moorleiche: [['moor', 1], ['moor', 1.06, [.78, .90, .66]], ['ertr', 1, [.62, .60, .42]]],
@@ -48,7 +48,7 @@ const ARTEN = {
   haeutling: [['haut', 1], ['gehaut', 1.02], ['gehaut', .97, [.92, .78, .74]]], schlachter: [['metzger', 1]], kerkerknecht: [['henker', 1], ['henker', 1.05, [.82, .80, .80]], ['henker', .96, [.90, .76, .68]]], kerkermeister: [['henker', 1, [.86, .78, .76]]], klage: [['tofrau', 1]],
 };
 /* Leittier: zottiger, größer, mit Mähne */
-const LEITTIER = { wolf: ['wolf4', 1.12], firnwolf: ['wolf4', 1.10, [.92, .96, 1]], aschwolf: ['wolf4', 1.10, [.58, .50, .46]], warg: ['wolf4', 1.08, [.36, .36, .40]], keiler: ['kei3', 1.12, [.86, .80, .74]], kobold: ['rk4', 1.14], raeuber: ['rb2', 1.08], pirat: ['rb4', 1.10], gerippe: ['kvog', 1.04, [.84, .84, .80]] };
+const LEITTIER = { wolf: ['wolf4', 1.12], firnwolf: ['wolf4', 1.10, [.92, .96, 1]], aschwolf: ['wolf4', 1.10, [.58, .50, .46]], warg: ['wolf4', 1.08, [.36, .36, .40]], keiler: ['kei3', 1.12, [.86, .80, .74]], kobold: ['rk8', 1.14], raeuber: ['rb2', 1.08], pirat: ['rb4', 1.10], gerippe: ['kvog', 1.04, [.84, .84, .80]] };
 {
   const zahl = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; h ^= h >>> 13; return h >>> 0; };
   const viele = g => { const q = /^(\d+)\.(\d+)$/.exec(g), s = q && (SPAWN[q[1]] || [])[+q[2]]; return s ? s[3] : 1; };
@@ -67,5 +67,5 @@ const LEITTIER = { wolf: ['wolf4', 1.12], firnwolf: ['wolf4', 1.10, [.92, .96, 1
   const i0 = Content.install; Content.install = () => { i0();
     /* auch wer das Aussehen der Art direkt nimmt, bekommt das neue */
     for (const k in ARTEN) if (MON[k]) { const L0 = MON[k].look, v = ARTEN[k][0]; if (!L0.basis) MON[k].look = { ...L0, basis: L0, foto: v[0], fotoT: ton(v[2]) }; }
-    const m0 = window.makeMon; window.makeMon = (k, x, z, id, tag, zone = 'world') => { const a = m0(k, x, z, id, tag, zone); if (a && a.m && !a.m.tame) a.look = artLook(a.k, a.m, id); return a; }; };
+    const m0 = window.makeMon; window.makeMon = (k, x, z, id, tag, zone = 'world') => { const a = m0(k, x, z, id, tag, zone); if (a && a.m && !a.m.tame) a.look = window.artLook(a.k, a.m, id); return a; }; };
 }

@@ -179,6 +179,8 @@ function house(o) { // door on local +z
   if (o.sign) { b.mat(MAT.wood, 0x6a4c30).box(dx + dw / 2 + .5, 2.5, d / 2 + .7, .1, .1, 1.3); b.mat(MAT.wood, o.sign).box(dx + dw / 2 + .5, 1.75, d / 2 + .95, .08, .65, .75); }
   commit(b, o.x, y + 3, o.z, Math.hypot(w, d) / 2 + 4); World.lights.push({ x: toW(o, 0, 0)[0], y: y + 2.3, z: toW(o, 0, 0)[1], r: Math.max(w, d) * .95, c: [2.0, 1.3, .72], lamp: 1, house: 1 }); return o;
 }
+/* Steht die Kamera im selben Haus wie dieses Fenster? Dann ist es nachts dunkel: Leuchten sieht man Fenster nur von draußen. */
+World.drinnen = (c, q) => { let H = q.haus; if (H === undefined) { H = q.haus = null; for (const k in World.houses) { const h = World.houses[k]; if (!h || !h.w) continue; const dx = q.x - h.x, dz = q.z - h.z, s = Math.sin(h.ry), k2 = Math.cos(h.ry), lx = dx * k2 - dz * s, lz = dx * s + dz * k2; if (Math.abs(lx) < h.w / 2 + .5 && Math.abs(lz) < h.d / 2 + .5) { H = q.haus = h; break; } } } if (!H) return false; const dx = c.x - H.x, dz = c.z - H.z, s = Math.sin(H.ry), k = Math.cos(H.ry); return Math.abs(dx * k - dz * s) < H.w / 2 && Math.abs(dx * s + dz * k) < H.d / 2; };
 function furn(b, o, f, y) {
   const [k, x, z, r = 0] = f, solid = (w, d, h, op) => { const q = toW(o, x, z); World.obb(q[0], q[1], w, d, o.ry + r, y, y + h, op); }; b.push().at(x, .16, z, r);
   if (k === 'bed') { b.mat(MAT.wood, 0x6a4c33).box(0, 0, 0, 1.15, .38, 2.1).box(0, 0, -1.02, 1.15, .95, .1); b.mat(MAT.cloth, f[4] || 0x7a5148).box(0, .38, .2, 1.05, .14, 1.6); b.mat(MAT.cloth, 0xcfc6ae).box(0, .38, -.75, .8, .18, .4); solid(1.15, 2.1, .6); { const q = toW(o, x, z); (World.beds = World.beds || []).push({ x: q[0], y: y + .7, z: q[1] }); } }

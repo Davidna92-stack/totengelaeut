@@ -21,9 +21,9 @@ const Klug = {
   zahl(k) { let h = 11; for (const c of k) h = h * 31 + c.charCodeAt(0) >>> 0; return h; },
   /* fester Satz je Figur, damit jede ihren eigenen hat und die Stimme dazu aufgenommen ist */
   satz(k, art) { const L = this.SATZ[art]; return L[(this.zahl(k) + art.length * 3) % L.length]; },
-  rufe(k, art) { const L = this.RUF[art], h = this.zahl(k) + art.length; return [L[h % L.length], L[(h + 1) % L.length]]; },
+  rufe(k, art) { if (MON[k] && MON[k].nurEigen) return KRUF.eigen[k]; const L = this.RUF[art], h = this.zahl(k) + art.length; return [L[h % L.length], L[(h + 1) % L.length]]; },
   /* Wer spricht den Helden worauf an? */
-  redet: k => { const N = NPC[k]; return N && N.bark && !N.ghost && !N.land; }, tal: k => { const d = NPC[k].day && NPC[k].day[0], z = d && (d[1] ? 0 : d[3]); return !d || z < 235; },
+  redet: k => { const N = NPC[k]; return N && N.bark && !N.ghost && !N.land && !N.still; }, tal: k => { const d = NPC[k].day && NPC[k].day[0], z = d && (d[1] ? 0 : d[3]); return !d || z < 235; },
   sag(a, s, art) { if ((a.klT || 0) > G.t) return; a.klT = G.t + (art === 'da' ? 3 : 7); G.say(a, s); },
   ruf(a, art) { if (a.m && a.m.hum && !a.npc) this.sag(a, pick(this.rufe(a.k, art)), art); },
   lage(a) {

@@ -57,6 +57,7 @@ Das Spiel wird als eine einzige Datei ausgeliefert (`spiel-….js`, erzeugt aus 
 - Das Kampfverhalten wählt Ziele nach ihrem Nutzen; die Idee dieses Musters stammt aus freien Spielbibliotheken wie Yuka (MIT), der Quelltext ist eigener
 
 ## Neu ab Fassung 20.2
+- Hände aller Leute (`haende.js`): Netz abgeleitet von der freien Grundfigur aus MakeHuman (CC0), Haut aus dem Bild der jeweiligen Figur
 - Köpfe aller Leute (`texturen/r_k*`): Netz abgeleitet von der freien Grundfigur aus MakeHuman (CC0), Gesichter, Haut und Haare nach Bildern, die der Spieler mit einem Bildgenerator erstellt hat; keine echten Menschen. Einige Köpfe sind aus zweien davon gemischt
 - Körper und Kleidung der Leute (`texturen/r_st*`, `r_la*`, `r_fr*`, `r_ar*`, `r_rei*`, `r_ha*`, `r_an*`), Blut, Feuer und Magie (`texturen/fleck1.webp`, `texturen/fx1.webp`), Bildränder und Nachtgesichter (`texturen/rand*`, `texturen/nacht*`): nach Bildvorlagen derselben Herkunft
 - Beim Bau benutzt, nicht mitgeliefert: Gesichtspunkte mit MediaPipe Face Landmark (Google, Apache License 2.0), Bildschärfung mit Real-ESRGAN (Xintao Wang, BSD 3-Clause)

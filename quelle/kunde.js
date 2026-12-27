@@ -62,7 +62,10 @@ const Kunde = {
 
   /* ---------- Unterricht nach Fortschritt ---------- */
   /* Was man auf dieser Stufe überhaupt schon begreifen kann. Kein Lehrer kommt darüber hinaus. */
-  grenze(k, l = G.p.lvl) { const a = Math.max(0, G.ch - 1), r5 = x => Math.floor(x / 5) * 5; return k === 'mpMax' ? Math.floor((30 + 10 * l + 15 * a) / 10) * 10 : k === 'str' || k === 'dex' ? r5(18 + 4.4 * l + 6 * a) : r5(16 + 3.4 * l + 6 * a); },
+  /* Wer keiner Gilde angehört, bleibt Anfänger: mehr als diese Werte lehrt ihn niemand */
+  OHNE: { mel: 30, zwei: 30, bow: 30, mpMax: 60 }, fremd(k, v) { return !member() && this.OHNE[k] !== undefined && v > this.OHNE[k]; },
+  grenze(k, l = G.p.lvl) { const g = this.stufengrenze(k, l); return l === G.p.lvl && !member() && this.OHNE[k] ? Math.min(g, this.OHNE[k]) : g; },
+  stufengrenze(k, l) { const a = Math.max(0, G.ch - 1), r5 = x => Math.floor(x / 5) * 5; return k === 'mpMax' ? Math.floor((30 + 10 * l + 15 * a) / 10) * 10 : k === 'str' || k === 'dex' ? r5(18 + 4.4 * l + 6 * a) : r5(16 + 3.4 * l + 6 * a); },
   stufeFuer(k, v) { for (let l = G.p.lvl; l < 60; l++) if (this.grenze(k, l) >= v) return l; return 60; },
   TSTUFE: { smith: 3, smith2: 9, alch: 2, alch2: 9, ripo: 6, pfund: 8, wucht: 6, todes: 10, ausd: 3, zaeh: 9, c1: 3, c2: 8, c3: 13, meuch: 5, scharf: 6, akro: 4, beute: 3, sparsam: 6, schl: 2, echo: 5 },
 

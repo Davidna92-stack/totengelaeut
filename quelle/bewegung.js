@@ -11,9 +11,9 @@ const Bew = {
   grau(c) { return !!c && c[0] > .42 && Math.max(...c) - Math.min(...c) < .16; },
   /* Wie bewegt sich diese Figur? */
   art(a) {
-    if (a.gst) return a.gst; const L = a.look || {}, N = a.npc, h = this.zahl(a); return a.gst = a.isP ? 'mann' : L.zomb ? 'zomb' : L.fem ? h % 5 < 3 ? 'frau' : 'normal' : N && !N.wp && (this.grau(L.hair) || this.grau(L.beard)) ? 'alt' : L.trunk || a.m && (a.m.boss || L.paul) || N && (N.g || L.paul) ? h % 3 ? 'stark' : 'macho' : ['normal', 'mann', 'locker'][h % 3];
+    if (a.gst) return a.gst; const L = a.look || {}, N = a.npc, h = this.zahl(a); /* Alle Leute gehen und stehen mit denselben Aufnahmen wie David, nur versetzt und je nach Alter etwas gebeugt */ a.alt1 = !a.isP && !L.zomb && N && !N.wp && (this.grau(L.hair) || this.grau(L.beard)) ? 1 : 0; return a.gst = a.isP ? 'mann' : L.zomb ? 'zomb' : L.trunk || a.m && a.m.boss ? 'stark' : ['mann', 'normal', 'mann'][h % 3];
   },
-  gang(a) { if (a.wund && a.hp > 0) return a.look.zomb ? 'lahm' : this.zahl(a) % 2 ? 'lahm' : 'bauch'; if (a.isP) return a.v < 1.9 && G.p.tal && G.p.tal.schl ? 'leise' : 'mann'; const s = this.art(a); return a.npc && !a.foe && (G.time > 22 || G.time < 2.5) && s !== 'frau' && this.zahl(a) % 4 === 0 ? 'suff' : s; },
+  gang(a) { if (a.wund && a.hp > 0) return a.look.zomb ? 'lahm' : this.zahl(a) % 2 ? 'lahm' : 'bauch'; if (a.isP) return a.v < 1.9 && G.p.tal && G.p.tal.schl ? 'leise' : 'mann'; const s = this.art(a); return s; },
   schritt(a, v, run) { const rock = a.look.skirt === 'robe' ? .82 : 1, A = BEWD.gang[a.gg0 = this.gang(a)], B = BEWD.gang.lauf; return rock * lerp(Math.max(A.S, .82) * clamp(Math.pow(v / 1.2, .4), .75, 1.25), B.S * clamp(Math.pow(v / B.v, .5), .8, 1.3), run); },
   /* Fuß zur Phase: [vor, hoch, Neigung] */
   fuss(a, s, ph, Sl, run) {
@@ -26,15 +26,15 @@ const Bew = {
       const j = A.j[k]; if (j < 0) continue; const arm = k >= 11; let ma = A.mi[k], x = R[k], y = Q[k]; if (A.k[k] === 'hx') { if (!this.KOPF[g]) x -= ma * .85; y -= B.mi[k] * .8; } else if (A.k[k] === 'ry' || A.k[k] === 'sy') { x -= ma; y -= B.mi[k]; } let z = x + (y - x) * run; if (arm && waffe) z = T[j] + (z - (ma + (B.mi[k] - ma) * run)) * .38; else if (arm && zomb && g !== 'zomb') z = T[j]; T[j] += (z - T[j]) * lw;
     } T[J.sz] += bank * lw; T[J.sx] += lean * lw; T[J.rz] *= 1 - lw; T[J.rx] *= 1 - lw * .8;
   },
-  RUHE: { normal: 'steh', mann: 'last', locker: 'steh', macho: 'stark', trau: 'last', angst: 'schau' },
+  RUHE: { normal: 'last', mann: 'last', locker: 'last', macho: 'stark', stark: 'last', alt: 'last', frau: 'last', trau: 'last', angst: 'schau' },
   /* Stehen, reden, arbeiten. art: Name der Schleife, arme/rumpf: Gewicht */
   spiel(T, o, t, arme, rumpf, bein, R) { R = this.nimm(o, t * o.f, R || this.A, 1); for (let k = 0; k < o.m; k++) { const j = o.j[k]; if (j < 0) continue; const w = k >= 20 ? bein : k >= 11 && k < 19 ? arme : rumpf; if (w) { let x = R[k]; if (o.k[k] === 'hx') x -= o.mi[k] * .8; else if (o.k[k] === 'ry' || o.k[k] === 'hy') x -= o.mi[k]; T[j] += (x - T[j]) * w; } } },
   steh(a, T, act, c, dt) {
     const D = BEWD.steh, h = this.zahl(a), t = c + h * .37; let n = 0, arme = 1, rumpf = 1, bein = 0; let g = 0; const s = this.art(a); if (a.look.trunk) arme = .5;
-    if (act === 'idle' || act === 'fold' || act === 'guard') { n = a.wund && a.hp > 0 ? 0 : s === 'zomb' ? 0 : this.RUHE[s] || s; if (a.npc && !a.foe && (G.time > 22 || G.time < 2.5) && h % 4 === 0 && s !== 'frau') n = 'suff'; if (act !== 'idle') { arme = 0; rumpf = .7; } else if (a.isP) rumpf = arme = .85; }
+    if (act === 'idle' || act === 'fold' || act === 'guard') { n = a.wund && a.hp > 0 ? 0 : s === 'zomb' ? 0 : this.RUHE[s] || s; if (act !== 'idle') { arme = 0; rumpf = .7; } else rumpf = arme = .85; }
     else if (act === 'schau') n = 'schau';
     else if (act === 'talk') { if (a.speaking || a.isP && G.heroSpeaks) { /* Beim Reden bleiben die Hände ruhig. Zwei von drei Leuten setzen alle zehn bis fünfzehn Sekunden eine kleine Geste */ n = 'rede1'; if (!a.isP && h % 3) { const z = t % (10 + h % 6) - 1.5; g = .34 * smooth(0, .6, z) * (1 - smooth(1.7, 2.5, z)); } } else n = this.RUHE[s] || (D[s] ? s : 'last'); }
-    if (!n || !D[n]) return 0; this.spiel(T, D[n], t, arme, rumpf, bein); if (g > .01) this.spiel(T, D.rede2, t, g, g * .4, 0, this.C);
+    if (!n || !D[n]) return 0; this.spiel(T, D[n], t, arme, rumpf, bein); if (a.alt1) { T[J.sx] += .14; T[J.hx] -= .10; } if (g > .01) this.spiel(T, D.rede2, t, g, g * .4, 0, this.C);
     if (a.gru) { a.gru.t += dt; const o = BEWD.ein[a.gru.k], u = a.gru.t, l = o.n / o.f, w = smooth(0, .3, u) * (1 - smooth(l - .45, l, u)); if (u >= l) a.gru = null; else { const R = this.nimm(o, u * o.f, this.C, 0); for (let k = 5; k < 19; k++) if (o.j[k] >= 0) T[o.j[k]] += (R[k] - T[o.j[k]]) * w; } } return 1;
   },
 };

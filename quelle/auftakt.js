@@ -5,12 +5,14 @@
 {
   const FX = -192, FZ = 143, SITZ = [['hemd_a', -193.35, 142.25, 1.05], ['hemd_b', -190.75, 142.05, -.92]], HAUT = 0xa89c8c;
   const HOSE = { pants: 0x3c342a, boots: HAUT, skin: 0xb0a698 };
+  /* der Dieb ohne Hemd: Hosen und bloßer Oberkörper aus einem Bildsatz, sein Kopf bleibt derselbe */
+  const NACKT = () => { const L = LK({ ...OHNE }); return { ...L, basis: L, mensch: 1, foto: 'henker', kopfb: 'kxd', haar: Menschen.HAAR.d, fahl: Menschen.TOD }; };
   const MIT = { ...IT.lumpen.L, ...HOSE, hair: 0x4a3a28, beard: 0x4a3a28 }, OHNE = { ...HOSE, top: HAUT, sleeve: HAUT, topM: MAT.skin, hair: 0x4a3a28, beard: 0x4a3a28 }, ZWEI = { ...HOSE, top: 0x5a4a3a, topM: MAT.leather, sleeve: 0x6a5c48, hair: 0x2a2018, scale: .96 };
   IT.obolus = { n: 'Schwarze Münze', t: 'q', v: 0, i: 'coin', c: '#5a5664', x: 'Auf keiner Seite ein Bild. Sie wird in der Hand nicht warm.' };
   QUEST.hemd = { n: 'Das letzte Hemd' }; QI.hemd = [2, 1, 'An der Passstraße', 'wendel'];
 
   /* zusammengesunken im Sitzen: der eine vornüber, der andere mit dem Gesicht zum Himmel */
-  AIR.totsitz = 1; POSE.totsitz = (T, t, ph, at) => { T[J.y] = -.84; T[J.gx] = -1.42; T[J.gk] = 1.95; T[J.bx] = -1.48; T[J.bk] = .34; T[J.gz] = .34; T[J.bz] = .26; T[J.lx] = -.34; T[J.le] = -.30; T[J.lz] = .16; T[J.ax] = -.46; T[J.ae] = -.42; T[J.az] = .20; T[J.sx] = .50; T[J.hx] = .62; T[J.hz] = .20; if (at) { T[J.sx] = .02; T[J.hx] = -.60; T[J.hz] = -.14; T[J.lx] = .34; T[J.ax] = .30; T[J.le] = -.10; T[J.ae] = -.10; T[J.lz] = .40; T[J.az] = .38; } };
+  AIR.totsitz = 1; POSE.totsitz = (T, t, ph, at) => { T[J.y] = -.77; T[J.gx] = -2.22; T[J.gk] = 2.04; T[J.bx] = -1.52; T[J.bk] = .10; T[J.gz] = .20; T[J.bz] = .26; T[J.lx] = -.34; T[J.le] = -.30; T[J.lz] = .16; T[J.ax] = -.46; T[J.ae] = -.42; T[J.az] = .20; T[J.sx] = .50; T[J.hx] = .62; T[J.hz] = .20; if (at) { T[J.sx] = .02; T[J.hx] = -.60; T[J.hz] = -.14; T[J.lx] = .34; T[J.ax] = .30; T[J.le] = -.10; T[J.ae] = -.10; T[J.lz] = .40; T[J.az] = .38; } };
 
   { const b0 = World.bauStadt; World.bauStadt = () => { b0(); const H = World.height, b = new MB(), y = H(FX, FZ); BK.blut(b, FX, FZ, .62, 0x1a1816); BK.blut(b, FX + .2, FZ - .1, .36, 0x4a4642);
     for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = FX + Math.cos(a) * .72, z = FZ + Math.sin(a) * .72; b.push().at(x, H(x, z) + .02, z, a * 2.3).mat(MAT.rock, i % 2 ? 0x6e685e : 0x7c766a).ball(.17 + (i % 3) * .025, 7, 5, 1.1, .8, .95).pop(); }
@@ -20,11 +22,11 @@
     commit(b, FX, y + .4, FZ, 4, { far: 70 }); }; }
 
   const kippen = a => { a.eig = null; a.st = 'dead'; a.act = 'dead'; a.dt = 0; a.dkT = 0; a.dv = 1; KLANG.ort(KLANG.echt ? 'schlag' : 'stoss', a, .5, { r: .8 }); };
-  const hemd = a => { a.tipp = null; set('hemd1'); G.p.gest = { a: 'loot', t: 1 }; kippen(a); a.look = LK({ ...OHNE }); G.give('lumpen'); G.gold(12); AU.play('pick'); G.note('hemd', 'Mein Hemd habe ich wieder, und mein Gold auch, auf die Münze genau. Die beiden sitzen tot am kalten Feuer. Ich finde keine Wunde. Nur ihre Stiefel haben sie ausgezogen und ordentlich danebengestellt. Dem anderen steht der Mund offen, und darin ist etwas Schwarzes.'); };
+  const hemd = a => { a.tipp = null; set('hemd1'); G.p.gest = { a: 'loot', t: 1 }; kippen(a); a.look = NACKT(); G.give('lumpen'); G.gold(12); AU.play('pick'); G.note('hemd', 'Mein Hemd habe ich wieder, und mein Gold auch, auf die Münze genau. Die beiden sitzen tot am kalten Feuer. Ich finde keine Wunde. Nur ihre Stiefel haben sie ausgezogen und ordentlich danebengestellt. Dem anderen steht der Mund offen, und darin ist etwas Schwarzes.'); };
   const muenze = a => { a.tipp = null; set('hemd2'); G.p.gest = { a: 'loot', t: .8 }; G.give('obolus', 2); if (typeof MUS !== 'undefined' && MUS.hades) MUS.hades(.45); G.done('hemd', 'Beiden lag eine schwarze Münze unter der Zunge. Kein Bild, keine Zahl, und sie wird in der Hand nicht warm. Gestohlen haben sie mein Hemd. Bezahlt hat sie ein anderer.', 25); UI.lies('Unter der Zunge', 'Eine Münze. Schwarz, eiskalt, auf keiner Seite ein Bild. Der andere hat auch eine. Jemand hat ihnen etwas bezahlt. Oder für sie.'); };
   const tote = () => {
     if (!F('auft') || F('hemdweg')) return; SITZ.forEach(([id, x, z, yaw], i) => {
-      const a = makeMon('raeuber', x, z, id, 'leiche'), liegt = !i && F('hemd1'); Object.assign(a, { n: 'Toter Dieb', k: 'leiche', look: LK({ ...(i ? ZWEI : liegt ? OHNE : MIT) }), yaw, hp: 0, st: liegt ? 'dead' : 'weg', act: liegt ? 'dead' : 'totsitz', at: i, dt: 99, dkT: 9, dv: 1, foe: 0, drawn: 0, weapon: null, hideW: 1, loot: {}, bl: 0, mund: i ? .9 : .2, clock: 1.2 });
+      const a = makeMon('raeuber', x, z, id, 'leiche'), liegt = !i && F('hemd1'); Object.assign(a, { n: 'Toter Dieb', k: 'leiche', look: liegt ? NACKT() : Menschen.kleide(LK({ ...(i ? ZWEI : MIT) }), i ? 'dieb2' : 'dieb1', { fahl: 1 }), yaw, hp: 0, st: liegt ? 'dead' : 'weg', act: liegt ? 'dead' : 'totsitz', at: i, dt: 99, dkT: 9, dv: 1, foe: 0, drawn: 0, weapon: null, hideW: 1, loot: {}, bl: 0, mund: i ? .9 : .2, clock: 1.2 });
       if (!liegt) { a.eig = () => { a.act = 'totsitz'; a.at = i; a.spd = 0; a.clock = 1.2; a.flash = 0; }; if (!i) a.tipp = { l: 'Das ist mein Hemd', f: () => hemd(a) }; else if (!F('hemd2')) a.tipp = { l: 'Ihm in den Mund sehen', f: () => muenze(a) }; } G.actors.push(a);
     });
   };
