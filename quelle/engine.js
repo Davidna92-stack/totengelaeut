@@ -413,10 +413,14 @@ void main(){
  if(uNight<.5&&uIndoor<.5)col+=df*uSunCol*max(uSunDir.y,0.)*vec3(.150,.140,.070)*(.55-.45*N.y)*ao*(.45+.55*s);
  vec3 envd=textureLod(uEnv,N,5.).rgb;vec3 amb=mix(uAmbD,uAmbU,N.y*.5+.5)*.62+envd*(uIndoor>.5?0.:.50);col+=df*amb*ao;
  {vec3 R=reflect(-V,N);vec3 ev=textureLod(uEnv,R,rough*5.5).rgb;vec4 q=vec4(-1.,-.0275,-.572,.022)*rough+vec4(1.,.0425,1.04,-.04);float a4=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y;vec2 ab=vec2(-1.04,1.04)*a4+q.zw;float so=clamp(pow(nv+ao,2.)-1.+ao,0.,1.)*(.35+.65*s);col+=ev*(F0*ab.x+ab.y)*so*(uIndoor>.5?.7:1.);}
- for(int i=0;i<uLN;i++){vec3 d=uLP[i].xyz-vW;float q=length(d),r=uLP[i].w;{float bn=clamp(1.-q/(r*1.25),0.,1.);col+=df*uLC[i]*bn*bn*.05*ao;}float at=clamp(1.-q/r,0.,1.);if(at<=0.)continue;at*=at*(1.+1.6/(1.+q*q));d/=max(q,.01);float n1=dot(N,d);vec3 h=normalize(d+V);float nh2=max(dot(N,h),0.);float d2=nh2*nh2*(a2-1.)+1.;col+=uLC[i]*at*(df*(max(n1,0.)*.86+.14*ao+trans*.25)+(F0+.02)*min(a2/(3.14*d2*d2+1e-4),8.)*max(n1,0.)*.35);}
+ for(int i=0;i<uLN;i++){vec3 d=uLP[i].xyz-vW;float q=length(d),r=uLP[i].w;{float bn=clamp(1.-q/(r*1.25),0.,1.);col+=df*uLC[i]*bn*bn*.05*ao;}float at=clamp(1.-q/r,0.,1.);if(at<=0.)continue;at*=at*(1.+.8/(1.+q*q));d/=max(q,.01);float n1=dot(N,d);vec3 h=normalize(d+V);float nh2=max(dot(N,h),0.);float d2=nh2*nh2*(a2-1.)+1.;col+=uLC[i]*at*(df*(max(n1,0.)*.86+.14*ao+trans*.25)+(F0+.02)*min(a2/(3.14*d2*d2+1e-4),8.)*max(n1,0.)*.35);}
  if(m==9||m==7||m==17){float rim=pow(1.-nv,3.5);col+=df*rim*amb*1.4;}
 #ifdef SKIN
  {float rm=pow(1.-nv,3.);col+=df*rm*(uSunCol*(.25+.75*s)*.30*clamp(dot(-V,L)*.5+.6,0.,1.)+amb*.5);}
+#endif
+#ifdef SKIN
+ /* Figuren überstrahlen nie: Helles wird weich gestaucht, der Farbton bleibt. Blankes Metall darf glänzen */
+ {float mx=max(col.r,max(col.g,col.b)),k=mix(.34,.9,metal),h=mix(.27,1.6,metal);if(mx>k)col*=(k+h*(1.-exp(-(mx-k)/h)))/mx;}
 #endif
  col+=em;col=mix(col,col*vec3(1.9,.62,.55)+vec3(.045,.004,.002),vF*.85);
  float hf=clamp((vW.y-6.)/60.,0.,1.);float f1=pow(dist*uFog,1.35)*mix(1.,.35,hf);f1+=uMist*exp(-max(vW.y-1.,0.)*.22)*(1.-exp(-dist*.012));float fg=1.-exp(-f1);vec3 fc=uIndoor>.5?uHor:skyCol(vec3(-V.x,max(-V.y,.02),-V.z));
@@ -629,7 +633,7 @@ const GLX = {
     };
     /* Hauptbild: Undurchsichtiges zuerst und ohne Aussparungen, damit die Grafikkarte Verdecktes überspringt */
     const scene = () => {
-      let p = this.P.skin; if (this.skins.length) { gl.useProgram(p.p); cull({ two: 1 }); consts(); for (const b of this.skins) if (vis(b)) { bones(p, b); const m = b.mesh, lo = m.vao2 && dc(b) > 13; if (m.kleid && m.kleid.a) { this.bind(9, m.kleid.a); this.bind(10, m.kleid.b); m.kleid.t = G.t; gl.activeTexture(gl.TEXTURE0); } gl.bindVertexArray(lo ? m.vao2 : m.vao); gl.drawElements(gl.TRIANGLES, lo ? m.n2 : m.n, m.type, 0); } }
+      let p = this.P.skin; if (this.skins.length) { gl.useProgram(p.p); cull({ two: 1 }); consts(); for (const b of this.skins) if (vis(b) && !(b.mesh.kleid && b.mesh.kleid.weg)) { bones(p, b); const m = b.mesh, lo = m.vao2 && dc(b) > 13; if (m.kleid && m.kleid.a) { this.bind(9, m.kleid.a); this.bind(10, m.kleid.b); m.kleid.t = G.t; gl.activeTexture(gl.TEXTURE0); } gl.bindVertexArray(lo ? m.vao2 : m.vao); gl.drawElements(gl.TRIANGLES, lo ? m.n2 : m.n, m.type, 0); } }
       if (f.hull && this.skins.length) { p = this.P.hull; gl.useProgram(p.p); base(p.u, VP); gl.uniform1f(p.u.uHull, f.hull); gl.uniform1f(p.u.uFog, f.fog); gl.uniform3f(p.u.uAmbU, ...f.ambU); consts(); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); for (const b of this.skins) if (dc(b) < 26 && vis(b)) { bones(p, b); const m = b.mesh, lo = m.vao2 && dc(b) > 13; gl.bindVertexArray(lo ? m.vao2 : m.vao); gl.drawElements(gl.TRIANGLES, lo ? m.n2 : m.n, m.type, 0); } gl.cullFace(gl.BACK); cu = -1; }
       p = this.P.main; gl.useProgram(p.p); consts(); for (const q of this.batches.values()) if (q.n && q.mesh.cat === 'main') inst(q.mesh, q.vao, q.n); const V = this.vV || (this.vV = []), I2 = this.vI || (this.vI = []); V.length = I2.length = 0; for (let i = 0; i < f.statics.length; i++) if (vis(f.statics[i])) V.push(f.statics[i]); for (let i = 0; i < f.insts.length; i++) if (vis(f.insts[i])) I2.push(f.insts[i]); V.sort((a, b) => a.dq - a.cr - b.dq + b.cr); for (const s of V) if (s.mesh.cat === 'main') stat(s.mesh); for (const s of I2) if (s.mesh.cat === 'main') inst(s.mesh, s.vao, s.count);
       p = this.P.terr; gl.useProgram(p.p); for (const s of V) if (s.mesh.cat === 'terr') stat(s.mesh);

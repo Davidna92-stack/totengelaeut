@@ -224,11 +224,11 @@ select,textarea{background:#121110;border:1px solid #6d6454;border-radius:3px;mi
 <script>
 /* Lader: holt das ganze Spiel als eine Datei. Es startet vollständig oder gar nicht, nie mit fehlenden Teilen. */
 (() => {
-  const D = 'spiel-7dc2b9e332.js', N = +'72', $ = n => document.getElementById(n), warte = ms => new Promise(r => setTimeout(r, ms));
+  const D = 'spiel-21ffc0be3c.js', N = +'72', $ = n => document.getElementById(n), warte = ms => new Promise(r => setTimeout(r, ms));
   const hol = async i => {
     const ab = new AbortController(); let uhr = setTimeout(() => ab.abort(), 20000); try {
       const r = await fetch(D + (i ? '?n=' + i : ''), i ? { signal: ab.signal, cache: 'reload' } : { signal: ab.signal }); if (!r.ok) throw Error('Antwort ' + r.status);
-      const L = r.body && r.body.getReader ? r.body.getReader() : null; let t = ''; if (L) { const d = new TextDecoder(); let n = 0; for (;;) { const { done, value } = await L.read(); if (done) break; clearTimeout(uhr); uhr = setTimeout(() => ab.abort(), 20000); n += value.length; t += d.decode(value, { stream: true }); $('lb').style.width = Math.min(100, n / 3111902 * 100) + '%'; } t += d.decode(); } else t = await r.text();
+      const L = r.body && r.body.getReader ? r.body.getReader() : null; let t = ''; if (L) { const d = new TextDecoder(); let n = 0; for (;;) { const { done, value } = await L.read(); if (done) break; clearTimeout(uhr); uhr = setTimeout(() => ab.abort(), 20000); n += value.length; t += d.decode(value, { stream: true }); $('lb').style.width = Math.min(100, n / 3114472 * 100) + '%'; } t += d.decode(); } else t = await r.text();
       const T = JSON.parse(t); if (!T.f || T.f.length !== N) throw Error('unvollständig'); return T.f;
     } finally { clearTimeout(uhr); }
   };

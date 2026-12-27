@@ -14,17 +14,22 @@ const KLEID = {
   /* liefert den Satz, wenn er da ist, sonst null; stößt das Laden an */
   hol(n, klein) {
     let s = this.S.get(n); if (s) { s.t = G.t || 0; return s.da ? s : null; } if (this.warm || GLX.TROCKEN || location.protocol === 'file:' && !window.KLEIDPFAD || (this.fehl[n] || 0) > (G.t || 0)) return null;
-    s = { n, da: 0, t: G.t || 0, kl: klein ? 1 : 0 }; this.S.set(n, s); const pf = window.KLEIDPFAD || this.pf, gl = GLX.gl; (async () => {
+    s = { name: n, da: 0, t: G.t || 0, kl: klein ? 1 : 0 }; this.S.set(n, s); const pf = window.KLEIDPFAD || this.pf, gl = GLX.gl; (async () => {
       const [d, a, b] = await Promise.all([NETZ.hol(`${pf}r_${n}.bin`), ...['a', 'b'].map(k => this.bild(pf, n, k, klein))]);
       const L = new DataView(d).getUint32(0, true), k = JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, L))); let o = 4 + L; const nimm = (T, l) => { const q = new T(d.slice(o, o + l * T.BYTES_PER_ELEMENT)); o += l * T.BYTES_PER_ELEMENT; o += (4 - o % 4) % 4; return q; };
       Object.assign(s, k, { P: nimm(Int16Array, k.n * 3), U: nimm(Uint16Array, k.n * 2), R: nimm(Uint16Array, k.n), K: nimm(Uint8Array, k.n), A: nimm(Uint8Array, k.n), B: nimm(Uint8Array, k.n * 4), W: nimm(Uint8Array, k.n * 4), I: nimm(Uint16Array, k.t * 3), N: k.nrm ? nimm(Int8Array, k.n * 3) : null, I2: k.t2 ? nimm(Uint16Array, k.t2 * 3) : null });
-      s.a = this.tex(a); s.b = this.tex(b); a.close(); b.close(); s.da = 1; for (const [L2] of BODY) if (L2.foto === n && !L2.basis || L2.kopfb === n && !L2.basis) this.Q.push(L2); this.raeum(n);
+      /* n und t der Datei sind Punkte und Dreiecke: Der Name steht deshalb in name, die Zeit wird hier neu gesetzt */ s.name = n; s.t = G.t || 0; s.a = this.tex(a); s.b = this.tex(b); a.close(); b.close(); s.da = 1; for (const [L2] of BODY) if (L2.foto === n && !L2.basis || L2.kopfb === n && !L2.basis) this.Q.push(L2); this.raeum(n);
     })().catch(e => { console.warn('Kleid', n, e); this.S.delete(n); this.fehl[n] = (G.t || 0) + 45; }); return null;
   },
   fehl: {}, LG: 90,
   /* Leute in der Ferne tragen Bilder in halber Größe, erst in der Nähe kommen die scharfen */
   bild(pf, n, k, klein) { return NETZ.hol(`${pf}r_${n}${k}.webp`, 'blob').then(async q => { const o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; if (!klein) return createImageBitmap(q, o); const w = (n[0] === 'k' ? 512 : 512) / (k === 'a' ? 1 : 2); return createImageBitmap(q, { ...o, resizeWidth: w, resizeHeight: n[0] === 'k' ? w / 2 : w, resizeQuality: 'medium' }).catch(() => createImageBitmap(q, o)); }); },
-  wechsel(s, klein) { if (s.lw || !s.da || !!s.kl === !!klein) return; s.lw = 1; const pf = window.KLEIDPFAD || this.pf; Promise.all(['a', 'b'].map(k => this.bild(pf, s.n, k, klein))).then(([a, b]) => { s.lw = 0; if (this.S.get(s.n) !== s) { a.close(); b.close(); return; } const gl = GLX.gl; gl.deleteTexture(s.a); gl.deleteTexture(s.b); s.a = this.tex(a); s.b = this.tex(b); a.close(); b.close(); s.kl = klein ? 1 : 0; }).catch(() => { s.lw = 0; s.t = G.t || 0; }); },
+  wz: 0, wechsel(s, klein) {
+    if (s.lw || !s.da || s.weg || !!s.kl === !!klein || this.wz > 1 || performance.now() < (s.lz || 0)) return; s.lw = 1; this.wz++; const pf = window.KLEIDPFAD || this.pf, gl = GLX.gl;
+    /* erst ist das Neue ganz fertig, dann geht das Alte; zwischen beiden Bildern eine kleine Pause, damit nichts ruckt */
+    Promise.all(['a', 'b'].map(k => this.bild(pf, s.name, k, klein))).then(async ([a, b]) => { const na = this.tex(a); a.close(); await NETZ.warte(35); const nb = this.tex(b); b.close(); if (s.weg) { gl.deleteTexture(na); gl.deleteTexture(nb); return; } const oa = s.a, ob = s.b; s.a = na; s.b = nb; s.kl = klein ? 1 : 0; gl.deleteTexture(oa); gl.deleteTexture(ob); })
+      .catch(() => { s.lz = performance.now() + 20000; }).then(() => { s.lw = 0; this.wz--; });
+  },
   mb: s => (s.kopf ? 3.5 : 7) * (s.kl ? .25 : 1),
   /* unterwegs, aber noch nicht da: so lange zeichnet man in der Ferne lieber niemanden als erst jemand anderen */
   wartet(L) { const w = n => { if (!n) return 0; const s = this.S.get(n); return s ? !s.da : !((this.fehl[n] || 0) > (G.t || 0)); }; return !this.warm && !GLX.TROCKEN && location.protocol !== 'file:' && (w(L.foto) || w(L.kopfb)); },
@@ -34,12 +39,14 @@ const KLEID = {
   /* einmal je Sekunde: wer bald zu sehen ist, wird schon jetzt eingekleidet */
   vorab() {
     if ((this.vt = (this.vt || 0) + 1) % 30 || !G.p || !G.actors) return; const p = G.p, W = new Map(), leute = new Set(), t = G.t || 0; for (const a of G.actors) { const L = a.look; if (!L || !L.foto || a.zone !== G.zone) continue; const d = Math.max(Math.abs(a.x - p.x), Math.abs(a.z - p.z)); if (d > this.LG) continue; for (const n of [L.foto, L.kopfb]) if (n) { if (!(W.get(n) <= d)) W.set(n, d); if (L.mensch || n === L.kopfb) leute.add(n); else leute.delete(n); } if (!L.basis) { const m = BODY.get(L); if (m && (!m.kleid || L.kopfb && !m.zu)) this.wunsch(L); } }
-    /* die nächsten zuerst, höchstens vier zugleich unterwegs */ let offen = 0, kl = 0; for (const s of this.S.values()) { if (!s.da) offen++; kl += s.da ? this.mb(s) : 0; } for (const [n, d] of [...W].sort((a, b) => a[1] - b[1])) { const s = this.S.get(n), m = leute.has(n); if (s) { s.t = t; if (d < 18) s.tf = t; if (m && s.kl && d < 14) this.wechsel(s, 0); } else if (offen < 4 && !((this.fehl[n] || 0) > t)) { offen++; this.hol(n, m && d > 14); } }
-    /* wer lange fern war, gibt die scharfen Bilder zurück */ if (kl > 110) for (const s of this.S.values()) if (s.da && !s.kl && !s.lw && (s.kopf || s.an) && t - (s.tf || 0) > 25) { this.wechsel(s, 1); break; }
+    /* die nächsten zuerst, höchstens vier zugleich unterwegs */ let offen = 0, kl = 0; for (const s of this.S.values()) { if (!s.da) offen++; kl += s.da ? this.mb(s) : 0; } for (const [n, d] of [...W].sort((a, b) => a[1] - b[1])) { const s = this.S.get(n), m = leute.has(n); if (s) { s.t = t; if (d < 18) s.tf = t; if (m && s.kl && d < 14 && kl < 175) this.wechsel(s, 0); } else if (offen < 4 && !((this.fehl[n] || 0) > t)) { offen++; this.hol(n, m && d > 14); } }
+    /* wer lange fern war, gibt die scharfen Bilder zurück */ if (kl > 110) for (const s of this.S.values()) if (s.da && !s.kl && !s.lw && (s.kopf || s.an) && t - (s.tf || 0) > (kl > 150 ? 6 : 25)) { this.wechsel(s, 1); break; }
     /* in ruhigen Augenblicken alle übrigen Leute in kleiner Fassung vorholen, dann taucht niemand mehr verspätet auf */ if (!offen && !G.fight && G.mode === 'play' && kl < 140 && typeof Menschen !== 'undefined') { const n = Menschen.vorrat(); if (n) this.hol(n, 1); }
   },
   /* Speicher: höchstens etwa 190 MB Bilder, der am längsten ungenutzte Satz geht */
-  raeum(neu) { const da = [...this.S.values()].filter(s => s.da); let g = da.reduce((q, s) => q + this.mb(s), 0); da.sort((a, b) => a.t - b.t); for (const s of da) { if (g <= 190) return; if (s.n === neu || (G.t || 0) - s.t < 20) continue; g -= this.mb(s); const gl = GLX.gl; gl.deleteTexture(s.a); gl.deleteTexture(s.b); this.S.delete(s.n); for (const [L2, m] of BODY) if (L2.foto === s.n || L2.kopfb === s.n) { BODY.delete(L2); if (!m.geteilt) GLX.frei(m); } for (const q of [s.vm, s.tm]) for (const k in q) GLX.frei(q[k]); } },
+  raeum(neu) { const alter = s => s.t > (G.t || 0) + 1 ? 999 : (G.t || 0) - s.t, da = [...this.S.values()].filter(s => s.da); let g = da.reduce((q, s) => q + this.mb(s), 0); da.sort((a, b) => alter(b) - alter(a)); for (const s of da) { if (g <= 190) return; if (s.name === neu || alter(s) < 20) continue; g -= this.mb(s); this.fort(s); } },
+  /* einen Satz ganz freigeben: Bilder, Netze und jeder, der ihn trägt. Wer ihn wieder braucht, wird beim nächsten Zeichnen neu eingekleidet */
+  fort(s) { const gl = GLX.gl; s.weg = 1; gl.deleteTexture(s.a); gl.deleteTexture(s.b); if (this.S.get(s.name) === s) this.S.delete(s.name); for (const [L2, m] of BODY) if (m.kleid === s || m.zu && m.zu.kleid === s) { BODY.delete(L2); if (!m.geteilt) GLX.frei(m); } for (const q of [s.vm, s.tm]) for (const k in q) GLX.frei(q[k]); s.vm = s.tm = null; },
   /* Leute nach Bildern: ein Netz je Satz für alle, die ihn tragen. ohne: der Körper ohne seinen gemalten Kopf. Farben von Stoff, Haut und Haar kommen erst beim Zeichnen dazu (pers) */
   mensch(s, ohne) {
     const k = ohne ? 'leib' : 'ganz', alt = (s.vm ||= {})[k]; if (alt) return alt; const b = new SB(), f = s.s / 32767, n = s.n, weg = new Uint8Array(n);
