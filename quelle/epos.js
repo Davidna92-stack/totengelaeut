@@ -71,7 +71,7 @@ Epos.auftritt = a => {
   return 1;
 };
 /* Großer Name in der Mitte des Bildes, wie eine Grabinschrift */
-Epos.name = (n, x, art = '') => { const l = $('pl'); if (!l) return; let e = Epos.ne; if (!e) { e = Epos.ne = document.createElement('div'); e.id = 'hn'; e.innerHTML = '<b></b><small></small>'; l.append(e); } e.firstChild.textContent = n; e.lastChild.textContent = x || ''; e.className = art; void e.offsetWidth; e.classList.add('da'); clearTimeout(Epos.nt); Epos.nt = setTimeout(() => e.classList.remove('da'), art ? 3600 : 1900); };
+Epos.name = (n, x, art = '') => { const l = $('pl'); if (!l) return; let e = Epos.ne; if (!e) { e = Epos.ne = document.createElement('div'); e.id = 'hname'; e.innerHTML = '<b></b><small></small>'; l.append(e); } e.firstChild.textContent = n; e.lastChild.textContent = x || ''; e.className = art; void e.offsetWidth; e.classList.add('da'); clearTimeout(Epos.nt); Epos.nt = setTimeout(() => e.classList.remove('da'), art ? 3600 : 1900); };
 
 /* ---------- Nebelwand ---------- */
 /* Die letzte enge Stelle vor der Halle des Herrn. Sie schließt sich, wenn er den Helden gesehen hat, und fällt mit ihm. */

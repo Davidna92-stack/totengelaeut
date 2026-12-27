@@ -43,7 +43,7 @@ const A = {
   pt(m, x, y, z) { return [m[0] * x + m[3] * y + m[6] * z + m[9], m[1] * x + m[4] * y + m[7] * z + m[10], m[2] * x + m[5] * y + m[8] * z + m[11]]; }
 };
 
-const MAT = { plain: 0, ground: 1, brick: 2, wood: 3, shingle: 4, leaf: 5, metal: 6, cloth: 7, glow: 8, skin: 9, plaster: 10, rock: 11, thatch: 12, leather: 13, ghost: 14, bone: 15, bark: 16, fur: 17, cobble: 18, beam: 19, blut: 22 };
+const MAT = { plain: 0, ground: 1, brick: 2, wood: 3, shingle: 4, leaf: 5, metal: 6, cloth: 7, glow: 8, skin: 9, plaster: 10, rock: 11, thatch: 12, leather: 13, ghost: 14, bone: 15, bark: 16, fur: 17, cobble: 18, beam: 19, blut: 22, kette: 23 };
 const hex = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 
 /* ---------- mesh builder ---------- */
@@ -331,6 +331,8 @@ void main(){
  }else if(m==14){float fr=pow(1.-abs(dot(N,V)),1.6);em=tint*(.35+fr*4.)*(.75+.25*sin(uT*3.+vW.y*5.));c*=.15;
  }else if(m==22){ // Blut: Rand aus Rauschen, innen dunkel und nass, außen dünn und schon angetrocknet
   vec2 g=vW.xz;float a1=texture(uTex,g*.31).r,a2=texture(uTex,g*1.07+.3).r,a3=texture(uTex,g*3.7).r,r=vU.x+(a1-.5)*.75*min(vU.x*2.,1.)+(a2-.5)*.42+(a3-.5)*.16;if(smoothstep(.86,.70,r)<ign(gl_FragCoord.xy))discard;float t=smoothstep(.80,.35,r);c=tint*mix(.80,.34,t)*vec3(1.,.9,.7)*(.7+a3*.6);rough=mix(.95,.60,t*smoothstep(.42,.60,a2+a3*.3));ao=.5;N=normalize(N+vec3(a3-.5,0.,a2-.5)*.22);
+ }else if(m>=32){vec2 uv=vU*.01;A=texture(uA,vec3(uv,float(m-14)));B=texture(uNr,vec3(uv,float(m-14)));c=tint*A.rgb*A.rgb;rough=clamp(B.z,.16,1.);ao=B.w;N=nmap(N,uv,B.xy*2.-1.);
+ }else if(m==23){vec2 uv=vU*7.;A=texture(uA,vec3(uv,21.));B=texture(uNr,vec3(uv,21.));vec3 t=A.rgb*2.;c*=t*t;rough=clamp(B.z+.10,.2,1.);ao=mix(.55,1.,A.a);N=nmap(N,uv,(B.xy*2.-1.)*1.1);
  }else{int l=LY[m];float ts=TL[m];vec2 uv=vU*ts;if(uTaps>4&&dist<6.&&(m==2||m==4||m==12||m==10||m==3||m==18)){vec3 a_=dFdx(vW),b_=dFdy(vW);vec2 c_=dFdx(uv),d_=dFdy(uv);vec3 p_=cross(b_,N),q_=cross(N,a_);vec3 T_=p_*c_.x+q_*d_.x,B_=p_*c_.y+q_*d_.y;float dt_=dot(a_,p_);if(abs(dt_)>1e-12){vec2 vt=vec2(dot(V,T_),dot(V,B_))/dt_/max(dot(V,N),.35);float k_=.030*(1.-smoothstep(3.,6.,dist));vec2 u0=uv;float h1_=texture(uA,vec3(u0,float(l))).a;uv+=vt*(h1_-.7)*k_;float h2_=texture(uA,vec3(uv,float(l))).a;uv=u0+vt*((h1_+h2_)*.5-.7)*k_;}}A=texture(uA,vec3(uv,float(l)));B=texture(uNr,vec3(uv,float(l)));vec3 t=A.rgb*2.;c*=t*t;rough=B.z;ao=B.w;if(uTaps>4&&dist<5.5&&m!=9&&m!=17){vec4 dt=texture(uA,vec3(uv.yx*3.71+.13,float(l)));float dk=(1.-smoothstep(2.2,5.5,dist))*.55;c*=mix(1.,.5+dot(dt.rgb,vec3(.33)),dk);rough=clamp(rough+(dt.g-.5)*.25*dk,.1,1.);}float ns=m==7||m==0?.55:m==9?.35:m==13?.7:1.;N=nmap(N,uv,(B.xy*2.-1.)*ns);
   if(m==4)c=mix(vec3(dot(c,vec3(.34))),c,.80)*.70;else if(m==10)c*=vec3(.78,.74,.66);else if(m==18)c*=vec3(.80,.79,.77);
   if(m==2||m==4||m==12||m==10||m==3||m==19||m==18){float mc=texture(uTex,vec2(vW.x+vW.z*.7,vW.y*.8+vW.z*.2)*.043).r;c*=.66+mc*.68;if(uIndoor<.5){rough=mix(rough,rough*.6,uWet*.7);c*=1.-uWet*.25*step(0.,N.y);}
@@ -350,7 +352,7 @@ void main(){
     vec3 g=sign(dt)*(hx*r1+hy*r2);N=normalize(abs(dt)*N-.021*g);}
    c*=.66+.52*h;ao*=.74+.26*min(1.,h*1.6);float di=smoothstep(.62,.0,q.y+(texture(uTex,vec2(a*1.3,q.y*.9)).r-.5)*.55);c=mix(c,c*vec3(.60,.53,.45),di*.75);}
 #endif
-  if(m==6){metal=.9;c=mix(c,vec3(dot(c,vec3(.33))),.35)*1.25;rough=clamp(rough*.85,.24,.85);}if(m==9){trans=.15;rough=.52;
+  if(m>=32)metal=A.a;if(m==23)metal=.85*smoothstep(.1,.4,A.a);if(m==6){metal=.9;c=mix(c,vec3(dot(c,vec3(.33))),.35)*1.25;rough=clamp(rough*.85,.24,.85);}if(m==9){trans=.15;rough=.52;
 #ifdef SKIN
  vec3 fp=(vO-vec3(uFa[0],uFa[1],uFa[2]))/uFa[3]-vec3(0.,.125,0.);
  if(uFa[3]>0.&&fp.y>-.125&&fp.y<.125){float ax=abs(fp.x),y=fp.y,fem=uFa[4],px=max(fwidth(fp.x)+fwidth(fp.y),1e-5)*.7;vec3 hr=vec3(uFa[7],uFa[8],uFa[9]);hr*=hr;float sd=uFa[10];
@@ -496,7 +498,7 @@ const erdig = (r, g, b, k) => {
   const bg = (a, m, z) => h <= a || h >= z ? 0 : h < m ? (t => t * t * (3 - 2 * t))((h - a) / (m - a)) : (t => t * t * (3 - 2 * t))((z - h) / (z - m)), gr = bg(58, 98, 175) * k, ge = bg(24, 47, 74) * k, bl = bg(180, 222, 268) * k;
   h -= gr * 15; s *= 1 - gr * .36 - ge * .34 - bl * .26; v *= 1 - gr * .10 - ge * .06; const f = n => { const q = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(q, 4 - q, 1)); }; return [f(5), f(3), f(1)];
 };
-const NLAY = 18, NRM = [[1.1, .93], [3, .9], [6.2, .80], [6.4, .82], [7, .74], [3.2, .72], [3, .76], [5, .86], [4, .93], [2.6, .93], [6, .92], [1.8, .9], [2, .56], [1.6, .42], [2.6, .8], [1, .55], [2.2, .62], [2.4, .93]];
+/* 18 bis 20: Bildfelder der Fotowaffen (Material 32 bis 34), 21: Kettenringe; ohne Fotos bleiben sie ungenutzt */ const NLAY = 22, NRM = [[1.1, .93], [3, .9], [6.2, .80], [6.4, .82], [7, .74], [3.2, .72], [3, .76], [5, .86], [4, .93], [2.6, .93], [6, .92], [1.8, .9], [2, .56], [1.6, .42], [2.6, .8], [1, .55], [2.2, .62], [2.4, .93], [1, .6], [1, .6], [1, .6], [2, .5]];
 const NOFX = new Float32Array(4), KEINBL = new Float32Array(4), NOFACE = new Float32Array(18);
 const GLX = {
   gl: null, P: {}, batches: new Map(), skins: [], ribs: [], lv: 3,

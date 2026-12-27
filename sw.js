@@ -8,7 +8,7 @@ const lege = async (name, key, r) => { try { const c = await caches.open(name); 
 const aus = async (name, key) => { try { return await (await caches.open(name)).match(key); } catch (e) { } };
 self.addEventListener('fetch', e => {
   const q = e.request, u = new URL(q.url); if (q.method !== 'GET' || u.origin !== self.location.origin || q.headers.has('range')) return;
-  const key = u.origin + u.pathname, fest = /\.(mp3|webp|flac)$/.test(u.pathname) || /\/spiel-[^/]*$/.test(u.pathname), name = /\.(mp3|webp|flac)$/.test(u.pathname) ? TON : SPIEL;
+  const key = u.origin + u.pathname, fest = /\.(mp3|webp|flac|woff|bin)$/.test(u.pathname) || /\/spiel-[^/]*$/.test(u.pathname), name = /\.(mp3|webp|flac|woff|bin)$/.test(u.pathname) ? TON : SPIEL;
   e.respondWith((async () => {
     if (fest && !/[?&]neu=/.test(u.search)) { const h = await aus(name, key); if (h) return h; }
     try { const r = await fetch(q, q.mode === 'navigate' || /\.json$/.test(u.pathname) ? { cache: 'no-cache' } : {}); if (r.status === 200) { const k = r.clone(); e.waitUntil(lege(name, key, k)); } return r; }
