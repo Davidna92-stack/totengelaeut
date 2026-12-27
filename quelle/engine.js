@@ -250,9 +250,9 @@ uniform float uHull;
 #endif
 
 #endif
-uniform mat4 uVP;uniform float uT,uWind,uGrass;uniform vec3 uEye,uPl;
-out vec3 vW,vN,vC,vO,vON;out vec2 vU;out float vM;out float vF;
-void main(){vec3 p=aP;float fade=1.;
+uniform mat4 uVP;uniform float uT,uWind,uGrass;uniform vec3 uEye,uPl,uKr;
+out vec3 vW,vN,vC,vO,vON;out vec2 vU;out float vM;out float vF;out float vKr;
+void main(){vec3 p=aP;float fade=1.;vKr=1.;
 #ifdef SKIN
  float ws=dot(aW,vec4(1.));vec4 r0=vec4(0.),r1=vec4(0.),r2=vec4(0.);for(int i=0;i<4;i++){int b=int(aB[i]+.5)*3;float w=aW[i]/ws;r0+=uB[b]*w;r1+=uB[b+1]*w;r2+=uB[b+2]*w;}
  vec4 q=vec4(p,1.);vec3 n=normalize(vec3(dot(r0.xyz,aN.xyz),dot(r1.xyz,aN.xyz),dot(r2.xyz,aN.xyz)));vec3 w=vec3(dot(r0,q),dot(r1,q),dot(r2,q));if(aN.w>.004){vec4 z=uB[80];float fl=sin(uT*2.3+aP.x*9.+aP.y*5.)*.5+sin(uT*3.7+aP.z*11.)*.5;w+=aN.w*(z.xyz*(1.-.8*max(0.,-dot(n.xz,z.xz)/max(length(z.xz),.02)))+vec3(fl*.012,0.,fl*.010)*z.w*(1.+uWind));}
@@ -271,13 +271,16 @@ void main(){vec3 p=aP;float fade=1.;
   w.x+=s*gu*(sin(uT*1.6+ph)*.5+sin(uT*3.1+ph*2.3)*.22+.35);w.z+=s*gu*(cos(uT*1.3+ph)*.35+sin(uT*4.3+w.y*2.)*.12);
   if(uGrass>0.){vec2 q=w.xz-uPl.xz;float d=length(q);w.xz+=q/max(d,.1)*smoothstep(.9,.1,d)*aN.w*1.4;w.y-=smoothstep(.9,.1,d)*aN.w*.5;}}
  vN=normalize(iX*aN.x/dot(iX,iX)+iY*aN.y/dot(iY,iY)+iZ*aN.z/dot(iZ,iZ));
+ /* Steht eine Krone der Kamera oder dem Blick auf den Helden im Weg, verschwindet sie als Ganzes. So schaut man nie in einen halben Baum hinein. uKr: Mitte der Krone, Breite, Höhe */
+ if(uKr.y>0.){vec3 s=vec3(length(iX),length(iY),length(iZ)),K=1./(s*uKr.yzy),ce=iT+vec3(0.,s.y*uKr.x,0.),a=(uEye-ce)*K,ab=(uPl+vec3(0.,1.3,0.)-ce)*K-a;vKr=smoothstep(.96,1.30,length(a+ab*clamp(-dot(a,ab)/max(dot(ab,ab),1e-4),0.,1.)));}
 #endif
  vW=w;vO=aP*vec3(length(iX),length(iY),length(iZ));vON=aN.xyz;vU=aU/256.;
  vC=aC.rgb*iC.rgb;float im=floor(iC.a);vF=(iC.a-im)*1.02;vM=im>.5?im:floor(aC.a*255.+.5);gl_Position=uVP*vec4(w,1.);}`;
+const NIX3 = new Float32Array(3);
 const FS_MAIN = `#version 300 es
 //DEF
 precision highp float;precision highp int;precision mediump sampler2DArray;precision highp sampler2DArrayShadow;
-in vec3 vW,vN,vC,vO,vON;in vec2 vU;in float vM;in float vF;out vec4 o;
+in vec3 vW,vN,vC,vO,vON;in vec2 vU;in float vM;in float vF;in float vKr;out vec4 o;
 #ifdef FUR
 in float vSh;uniform vec4 uFur;
 #endif
@@ -321,7 +324,7 @@ void main(){
 #endif
  if(m==5){trans=.62;rough=.62;
 #ifdef LEAF
- if(vU.x>-.5){vec2 dx_=dFdx(vU),dy_=dFdy(vU);float ly=floor((vU.x+.5)*.5);vec2 uv=vec2(vU.x-2.*ly,vU.y);if(uv.x<.002||uv.x>.998||uv.y>.998)discard;{float nd=distance(uEye,vW);if(nd<5.&&ign(gl_FragCoord.xy)>smoothstep(1.6,5.,nd))discard;}vec4 L=textureGrad(uLeaf,vec3(uv,ly),dx_,dy_);float lod=min(4.5,max(0.,log2(max(length(dx_),length(dy_))*float(textureSize(uLeaf,0).x))));float a=L.a*(1.+lod*.30);float fw=max(fwidth(a),.02);alpha=clamp((a-.48)/fw+.5,0.,1.);if(alpha<.12)discard;vec3 t=L.rgb*2.;c*=t*t;}
+ if(vU.x>-.5){vec2 dx_=dFdx(vU),dy_=dFdy(vU);float ly=floor((vU.x+.5)*.5);vec2 uv=vec2(vU.x-2.*ly,vU.y);if(uv.x<.002||uv.x>.998||uv.y>.998)discard;{float nd=vKr<.995?vKr:smoothstep(.35,1.1,distance(uEye,vW));if(nd<.995&&ign(gl_FragCoord.xy)>nd)discard;}vec4 L=textureGrad(uLeaf,vec3(uv,ly),dx_,dy_);float lod=min(4.5,max(0.,log2(max(length(dx_),length(dy_))*float(textureSize(uLeaf,0).x))));float a=L.a*(1.+lod*.30);float fw=max(fwidth(a),.02);alpha=clamp((a-.48)/fw+.5,0.,1.);if(alpha<.12)discard;vec3 t=L.rgb*2.;c*=t*t;}
 #endif
   ao=.55+.45*smoothstep(0.,.5,max(vC.r,vC.g));
   vec4 mc=texture(uTex,vW.xz*.021);c*=mix(vec3(.82,.95,.8),vec3(1.2,1.04,.8),mc.r);
@@ -344,7 +347,7 @@ void main(){
    else if(uIndoor<.5&&N.y<.4){float st=texture(uTex,vec2(vW.x+vW.z,vW.y*.06)*.19).g;c*=1.-.26*smoothstep(.50,.78,st);}}
 #ifdef SKIN
   if(uFa[3]>0.&&m!=9&&m!=17){vec3 fp=(vO-vec3(uFa[0],uFa[1],uFa[2]))/uFa[3]-vec3(0.,.125,0.);vec2 e=vec2(abs(fp.x)-.0315,fp.y-.0172);float r=length(e);if(r<.0142&&fp.z>.074&&fp.z<.094){float px=max(fwidth(fp.y),1e-5)*.8,an=atan(e.y,e.x),sd=uFa[10];vec3 ir=sd<.25?vec3(.05,.12,.22):sd<.5?vec3(.07,.15,.06):sd<.8?vec3(.11,.05,.018):vec3(.12,.15,.16);ir*=.55+.5*sin(an*23.+sin(an*9.)*2.)*.35+.5*smoothstep(.0066,.003,r);
-   vec2 e0=e;e-=uFx.zw*vec2(sign(fp.x),1.);r=length(e);an=atan(e.y,e.x);vec3 w=mix(vec3(.37,.355,.335),vec3(.40,.19,.15),smoothstep(.0075,.0130,abs(e.x)));w*=.38+.62*smoothstep(.0088,-.002,e.y);w*=.80+.20*smoothstep(.0135,.009,length(e0));c=mix(w,ir*.30,smoothstep(.0076+px,.0076-px,r));c=mix(c,ir*(1.1-.35*smoothstep(-.002,.006,e.y)),smoothstep(.0066+px,.0066-px,r));c=mix(c,vec3(.003),smoothstep(.0031+px,.0031-px,r));c+=vec3(.75)*smoothstep(.0015+px,.0013-px,length(e0-vec2(.0024,.0024)))+vec3(.12)*smoothstep(.0022+px,.0010-px,length(e0+vec2(.0026,.0026)));rough=.08;ao=1.;N=normalize(vN);float ld=.0083-uFx.x*.0195;if(e0.y>ld){vec3 sk=vec3(uFa[15],uFa[16],uFa[17]);sk*=sk;c=sk*(.60-.34*smoothstep(ld+.0018,ld,e0.y)+.10*smoothstep(ld+.002,ld+.006,e0.y));rough=.62;}}}
+   vec2 e0=e;e-=uFx.zw*vec2(sign(fp.x),1.);r=length(e);an=atan(e.y,e.x);vec3 w=mix(vec3(.37,.355,.335),vec3(.40,.19,.15),smoothstep(.0075,.0130,abs(e.x)));w*=.38+.62*smoothstep(.0088,-.002,e.y);w*=.80+.20*smoothstep(.0135,.009,length(e0));c=mix(w,ir*.30,smoothstep(.0076+px,.0076-px,r));c=mix(c,ir*(1.1-.35*smoothstep(-.002,.006,e.y)),smoothstep(.0066+px,.0066-px,r));c=mix(c,vec3(.003),smoothstep(.0031+px,.0031-px,r));c+=vec3(.75)*smoothstep(.0015+px,.0013-px,length(e0-vec2(.0024,.0024)))+vec3(.12)*smoothstep(.0022+px,.0010-px,length(e0+vec2(.0026,.0026)));rough=.08;ao=1.;N=normalize(vN);float ld=.0083-uFx.x*.0195;if(e0.y>ld){vec3 sk=vec3(uFa[15],uFa[16],uFa[17]);sk*=sk;c=sk*vec3(1.42,1.14,1.)*(.62-.34*smoothstep(ld+.0018,ld,e0.y)+.10*smoothstep(ld+.002,ld+.006,e0.y));rough=.62;}}}
 #endif
 #ifdef SKIN
   /* Stoff fällt in Falten: am Ellbogen, an der Achsel und über dem Gürtel gestaucht, an Rock und Hose senkrecht. Unten sammelt sich Schmutz. */
@@ -621,7 +624,7 @@ const GLX = {
       p = this.P.main; gl.useProgram(p.p); consts(); for (const q of this.batches.values()) if (q.n && q.mesh.cat === 'main') inst(q.mesh, q.vao, q.n); const V = this.vV || (this.vV = []), I2 = this.vI || (this.vI = []); V.length = I2.length = 0; for (let i = 0; i < f.statics.length; i++) if (vis(f.statics[i])) V.push(f.statics[i]); for (let i = 0; i < f.insts.length; i++) if (vis(f.insts[i])) I2.push(f.insts[i]); V.sort((a, b) => a.dq - a.cr - b.dq + b.cr); for (const s of V) if (s.mesh.cat === 'main') stat(s.mesh); for (const s of I2) if (s.mesh.cat === 'main') inst(s.mesh, s.vao, s.count);
       p = this.P.terr; gl.useProgram(p.p); for (const s of V) if (s.mesh.cat === 'terr') stat(s.mesh);
       p = this.P.grass; gl.useProgram(p.p); gl.uniform1f(p.u.uGrass, 0); for (const s of I2) if (s.mesh.cat === 'grass') inst(s.mesh, s.vao, s.count); for (const q of this.batches.values()) if (q.n && q.mesh.cat === 'grass') inst(q.mesh, q.vao, q.n); if (f.grass) { gl.uniform1f(p.u.uGrass, Q.gr); for (const s of f.grass) { const d = dc(s); if (d < Q.gr + s.cr && vis(s)) { const l = s.lo && d > 15 + this.lv * 2 ? s.lo : s; inst(l.mesh || s.mesh, l.vao, s.count); } } }
-      const a2c = T.ok && T.sam > 1; if (a2c) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); p = this.P.leaf; gl.useProgram(p.p); for (const s of I2) if (s.mesh.cat === 'leaf') { const l = lod(s); inst(l.mesh || s.mesh, l.vao, s.count); }
+      const a2c = T.ok && T.sam > 1; if (a2c) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); p = this.P.leaf; gl.useProgram(p.p); { let kr = 0; for (const s of I2) if (s.mesh.cat === 'leaf') { const l = lod(s), k = s.mesh.kr && dc(s) < s.cr + 16 ? s.mesh.kr : NIX3; if (k !== kr) { kr = k; gl.uniform3fv(p.u.uKr, k); } inst(l.mesh || s.mesh, l.vao, s.count); } gl.uniform3fv(p.u.uKr, NIX3); }
       if (Q.fur) { p = this.P.fur; let on = 0; for (const b of this.skins) if (b.fur && vis(b)) { const d = dc(b); if (d > 15) continue; if (!on) { gl.useProgram(p.p); cull({ two: 1 }); consts(); on = 1; } bones(p, b); if (b.mesh.kleid && b.mesh.kleid.a) { this.bind(9, b.mesh.kleid.a); this.bind(10, b.mesh.kleid.b); gl.activeTexture(gl.TEXTURE0); } const n = Math.max(3, Math.round(Math.min(Q.fur, b.fur[0]) * (d < 7 ? 1 : .6))); gl.uniform4f(p.u.uFur, n, b.fur[1], b.fur[2], b.fur[3] || 0); gl.bindVertexArray(b.mesh.vao2 || b.mesh.vao); gl.drawElementsInstanced(gl.TRIANGLES, b.mesh.vao2 ? b.mesh.n2 : b.mesh.n, b.mesh.type, 0, n); } }
       gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     };

@@ -15,7 +15,7 @@
   /* vor dem Westtor: eine Warnung */
   BK.kaefig(b, -55.4, 101.6, .3); BK.pfahl(b, -53.6, 88.4); BK.pfahl(b, -52.4, 87.2, 1.8); b = BK.los(b, -54, 95, 10, 160); BK.galgen(b, 57.5, 103.8, -.35, 2, 1); BK.blut(b, 57.2, 101.4, .7); b = BK.los(b, 57, 103, 8, 200);
   /* ---------- Hargenhof ---------- */
-  BK.karren(b, -118.5, 131.6, .4); BK.holz(b, -109.4, 130.4, .1); BK.sack(b, -104.2, 134.6, 3); b = BK.los(b, -112, 132, 12, 110);
+  BK.karren(b, -116.2, 124.8, .9); BK.holz(b, -109.4, 130.4, .1); BK.sack(b, -106.6, 133.4, 3); b = BK.los(b, -112, 132, 12, 110);
   /* ---------- Am Weg ---------- */
   /* An den Straßen: Kreuz, Meilenstein, zerbrochener Karren, Schädelpfahl, Grab, Feuerstelle ohne Feuer. Nur wo Platz ist. */
   const r = rng(808), orte = []; for (const rd of ROADS) { if (rd.p[0][1] > LAND2) continue; for (let i = 1; i < rd.p.length; i++) { const [x0, z0] = rd.p[i - 1], [x1, z1] = rd.p[i], l = Math.hypot(x1 - x0, z1 - z0); for (let u = 14 + r() * 26; u < l; u += 38 + r() * 34) { const k = u / l, s = r() < .5 ? 1 : -1, q = rd.w + 1.9 + r() * 1.4, x = lerp(x0, x1, k) - (z1 - z0) / l * s * q, z = lerp(z0, z1, k) + (x1 - x0) / l * s * q; orte.push([x, z, Math.atan2(-(z1 - z0) / l * -s, (x1 - x0) / l * -s)]); } } }
