@@ -114,6 +114,17 @@ class MB {
     for (let i = 0; i < v.length / 13; i++) { const n = N.get(key(i)); if (!n) continue; const l = Math.hypot(...n) || 1; v[i * 13 + 3] = n[0] / l; v[i * 13 + 4] = n[1] / l; v[i * 13 + 5] = n[2] / l; } return this;
   }
   build() { return GLX.mesh(this.v, this.i); }
+  /* Scheide aus dem Umriss der Klinge: nur Schwerter, Säbel, Dolche. Keulen und Äxte sind zu dick oder zu breit und bekommen keine. */
+  scheide(n) {
+    delete Mesh['s' + n]; const v = this.v; let hoch = 0; for (let i = 1; i < v.length; i += 13) if (v[i] > hoch) hoch = v[i]; if (hoch < .3 || hoch > 1.12) return;
+    const y0 = .115, N = 9, R = []; for (let i = 0; i < N; i++) R.push([9, -9, 0]);
+    for (let i = 0; i < v.length; i += 13) { const t = (v[i + 1] - y0) / (hoch - y0) * (N - 1); if (t < -.2) continue; const q = R[clamp(Math.round(t), 0, N - 1)]; q[0] = Math.min(q[0], v[i]); q[1] = Math.max(q[1], v[i]); q[2] = Math.max(q[2], Math.abs(v[i + 2])); }
+    for (let i = 0; i < N; i++) if (R[i][0] > 8) { const l = R[i - 1] || R[i + 1], r = R[i + 1] && R[i + 1][0] < 8 ? R[i + 1] : l; if (!l || l[0] > 8) return; R[i] = [0, 1, 2].map(k => (l[k] + r[k]) / 2); }
+    const mit = R.slice(2, N - 1); if (mit.some(q => q[1] - q[0] > .17 || q[2] > .028) || mit.every(q => q[1] - q[0] > .115 && q[2] > .02)) return;
+    const S = R.map((q, i) => { const w = Math.max(...[i - 1, i, i + 1].filter(k => R[k]).map(k => (R[k][1] - R[k][0]) / 2)); return [(q[0] + q[1]) / 2, Math.min(w, .062) + .007, .0165]; });
+    const b = new MB(), rohr = (von, bis, dick, s = 10) => { const P = []; for (let i = 0; i <= 8; i++) P.push([1, lerp(von, bis, i / 8)]); b.lathe(P, s, 1, 1, (x, y, w) => { const u = clamp((y - y0) / (hoch - y0), 0, 1) * (N - 1), k = Math.min(N - 2, u | 0), f = u - k, c = lerp(S[k][0], S[k + 1][0], f), g = lerp(S[k][1], S[k + 1][1], f) * (y > hoch ? .55 : 1) + dick, d = lerp(S[k][2], S[k + 1][2], f) + dick; return [c + Math.sign(x) * Math.abs(x) ** .8 * g, y, Math.sign(w) * Math.abs(w) ** .9 * d]; }); };
+    b.mat(MAT.leather, 0x35231a); rohr(y0, hoch, 0); b.mat(MAT.metal, 0x7d7462); rohr(y0 - .006, y0 + .055, .0035); rohr(hoch - .10, hoch + .022, .0035); b.push().at(S[N - 1][0], hoch + .022, 0).ball(.014, 7, 5).pop(); b.mat(MAT.leather, 0x4d3422); rohr(y0 + .12, y0 + .15, .004); Mesh['s' + n] = b.build();
+  }
 }
 
 /* ---------- shaders ---------- */
