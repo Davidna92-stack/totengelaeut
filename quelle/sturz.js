@@ -1,0 +1,44 @@
+'use strict';
+/* Sturz: Wer stirbt, fällt als Körper aus fünfzehn Gelenkpunkten: Stoßrichtung, Gewicht, Gelände, Hindernisse. Danach liegt er still und kostet nichts mehr.
+   Punkte: 0 Becken, 1 Halsansatz, 2 Kopf, 3/4 Schultern, 5/6 Ellbogen, 7/8 Hände, 9/10 Hüften, 11/12 Knie, 13/14 Knöchel (ungerade links). Lädt nach bewegung.js. */
+const Sturz = {
+  an: 1, RAD: [.10, .11, .095, .09, .09, .05, .05, .04, .04, .095, .095, .065, .065, .055, .055], MAS: [1, 1.1, .7, 1, 1, .45, .45, .3, .3, 1, 1, .6, .6, .4, .4],
+  FEST: [[0, 1], [1, 3], [1, 4], [3, 4], [0, 9], [0, 10], [9, 10], [3, 9], [4, 10], [3, 10], [4, 9], [0, 3], [0, 4], [1, 9], [1, 10], [1, 2], [3, 5], [5, 7], [4, 6], [6, 8], [9, 11], [11, 13], [10, 12], [12, 14]],
+  WEICH: [[2, 3, .5], [2, 4, .5], [9, 13, .16], [10, 14, .16], [3, 7, .10], [4, 8, .10], [2, 0, .3]], MIND: [[13, 9, .36], [14, 10, .36], [7, 3, .15], [8, 4, .15], [13, 14, .13], [11, 12, .14], [2, 0, .60], [7, 1, .16], [8, 1, .16], [5, 0, .24], [6, 0, .24], [13, 0, .42], [14, 0, .42], [2, 11, .30], [2, 12, .30]],
+  los(a, M, S) {
+    const q = [org(M[0]), A.pt(M[2], 0, .25, 0), A.pt(M[3], 0, .15, .015), org(M[4]), org(M[7]), org(M[5]), org(M[8]), org(M[6]), org(M[9]), org(M[10]), org(M[13]), org(M[11]), org(M[14]), org(M[12]), org(M[15])], X = new Float32Array(45), V = new Float32Array(45), h = 1 / 90;
+    q.forEach((v, i) => X.set(v, i * 3)); const s = a.sto || [-Math.sin(a.yaw), -Math.cos(a.yaw), 1.4], k = s[2] / Math.sqrt(S), dreh = rnd(-1.3, 1.3), cx = X[0], cz = X[2], hoch = k > 3 ? rnd(.5, 1.3) : rnd(-.1, .4);
+    for (let i = 0; i < 15; i++) { const o = i * 3, w = [.55, 1, 1.15, 1.05, 1.05, .9, .9, .8, .8, .5, .5, .22, .22, .05, .05][i], rx = X[o] - cx, rz = X[o + 2] - cz; V[o] = X[o] - ((a.vx || 0) * .7 + s[0] * k * w + rz * dreh + rnd(-.18, .18)) * h; V[o + 1] = X[o + 1] - (hoch * w + rnd(-.1, .1)) * h; V[o + 2] = X[o + 2] - ((a.vz || 0) * .7 + s[1] * k * w - rx * dreh + rnd(-.18, .18)) * h; }
+    const L = ([i, j]) => Math.hypot(X[i * 3] - X[j * 3], X[i * 3 + 1] - X[j * 3 + 1], X[i * 3 + 2] - X[j * 3 + 2]); a.rd = { X, V, S, t: 0, u: 0, ruhe: 0, still: 0, fx: this.FEST.map(L), wx: this.WEICH.map(L), y0: a.y, bod: new Float32Array(15).fill(a.y), n: 0 };
+  },
+  /* kopfüber am Haken: beide Knöchel hängen an einem Punkt, alles andere pendelt */
+  haengen(a, M, S) {
+    const v = a.sto; a.sto = [0, 0, 0]; this.los(a, M, S); a.sto = v; const r = a.rd, X = r.X, V = r.V, H = a.haengt, c = Math.cos(a.yaw), s = Math.sin(a.yaw), B = [[0, .92, 0], [0, 1.43, 0], [0, 1.66, .02], [.176, 1.42, 0], [-.176, 1.42, 0], [.19, 1.70, 0], [-.19, 1.70, 0], [.18, 1.95, 0], [-.18, 1.95, 0], [.092, .90, 0], [-.092, .90, 0], [.085, .48, .01], [-.085, .48, .01], [.05, .07, 0], [-.05, .07, 0]];
+    B.forEach(([x, y, z], i) => { const o = i * 3; X[o] = V[o] = H[0] + (x * c + z * s) * S; X[o + 1] = V[o + 1] = H[1] - (y - .07) * S; X[o + 2] = V[o + 2] = H[2] + (-x * s + z * c) * S; }); const L = ([i, j]) => Math.hypot(X[i * 3] - X[j * 3], X[i * 3 + 1] - X[j * 3 + 1], X[i * 3 + 2] - X[j * 3 + 2]); r.fx = this.FEST.map(L); r.wx = this.WEICH.map(L); r.t = 1; r.pin = [13, 14].map(i => [i, X[i * 3], X[i * 3 + 1], X[i * 3 + 2]]); r.ph = rnd(6); for (let i = 0; i < 15; i++) V[i * 3] += rnd(-.004, .004);
+  },
+  schritt(a, r) {
+    const X = r.X, V = r.V, S = r.S, h2 = -8.6 / 8100, R = this.RAD, m = this.MAS, ton = Math.max(0, 1 - r.t / .42); let max = 0; const w = a.zone === 'world', neu = r.n++ % 3 === 0;
+    for (let i = 0; i < 15; i++) { const o = i * 3; if (neu) r.bod[i] = w ? clamp(World.ground(X[o], X[o + 2], X[o + 1] + .3), a.y - 2.2, a.y + .7) : a.y; for (let k = 0; k < 3; k++) { const x = X[o + k], v = (x - V[o + k]) * .994; V[o + k] = x; X[o + k] = x + v + (k === 1 ? h2 : 0); const s = Math.abs(v); if (s > max) max = s; } }
+    const zug = (i, j, l, k) => { const p = i * 3, q = j * 3; let dx = X[q] - X[p], dy = X[q + 1] - X[p + 1], dz = X[q + 2] - X[p + 2]; const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5, f = (d - l) / d * k, a1 = m[j] / (m[i] + m[j]), a2 = 1 - a1; X[p] += dx * f * a1; X[p + 1] += dy * f * a1; X[p + 2] += dz * f * a1; X[q] -= dx * f * a2; X[q + 1] -= dy * f * a2; X[q + 2] -= dz * f * a2; return d; };
+    for (let z = 0; z < 7; z++) {
+      for (let c = 0; c < this.FEST.length; c++) zug(this.FEST[c][0], this.FEST[c][1], r.fx[c], 1);
+      if (ton > 0) for (let c = 0; c < this.WEICH.length; c++) zug(this.WEICH[c][0], this.WEICH[c][1], r.wx[c], this.WEICH[c][2] * ton); else for (let c = 0; c < 2; c++) zug(this.WEICH[c][0], this.WEICH[c][1], r.wx[c], .22);
+      for (const [i, j, l] of this.MIND) { const p = i * 3, q = j * 3, dx = X[q] - X[p], dy = X[q + 1] - X[p + 1], dz = X[q + 2] - X[p + 2]; if (dx * dx + dy * dy + dz * dz < l * l * S * S) zug(i, j, l * S, .8); }
+      /* Knie beugen nur nach vorn */
+      { const ax = X[27] - X[30], ay = X[28] - X[31], az = X[29] - X[32], bx = X[3] - X[0], by = X[4] - X[1], bz = X[5] - X[2]; let fx = ay * bz - az * by, fy = az * bx - ax * bz, fz = ax * by - ay * bx; const l = Math.sqrt(fx * fx + fy * fy + fz * fz) || 1; fx /= l; fy /= l; fz /= l; r.f = [fx, fy, fz]; for (const s of [0, 1]) { const H = 27 + s * 3, K = 33 + s * 3, F = 39 + s * 3, d = (X[K] - (X[H] + X[F]) / 2) * fx + (X[K + 1] - (X[H + 1] + X[F + 1]) / 2) * fy + (X[K + 2] - (X[H + 2] + X[F + 2]) / 2) * fz; if (d < .015) { const e = (.015 - d) * .5; X[K] += fx * e; X[K + 1] += fy * e; X[K + 2] += fz * e; X[F] -= fx * e * .6; X[F + 1] -= fy * e * .6; X[F + 2] -= fz * e * .6; } } }
+      for (let i = 0; i < 15; i++) { const o = i * 3, g = r.bod[i] + R[i] * S; if (X[o + 1] < g) { X[o + 1] = g; if (z === 6) { const f = i > 10 ? .5 : .62; V[o] = X[o] - (X[o] - V[o]) * f; V[o + 2] = X[o + 2] - (X[o + 2] - V[o + 2]) * f; V[o + 1] = X[o + 1]; } } }
+    }
+    if (r.pin) { for (const [i, x, y, z] of r.pin) { X[i * 3] = V[i * 3] = x; X[i * 3 + 1] = V[i * 3 + 1] = y; X[i * 3 + 2] = V[i * 3 + 2] = z; } const p = G.p, w = Math.sin(G.t * .7 + r.ph) * .000028; for (let i = 0; i < 9; i++) { const o = i * 3; X[o] += w; const dx = X[o] - p.x, dz = X[o + 2] - p.z, d = Math.hypot(dx, dz); if (d < .5 && Math.abs(X[o + 1] - p.y - 1) < 1.1) { const k = (.5 - d) * .10 / (d || 1); X[o] += dx * k; X[o + 2] += dz * k; } } return 9; }
+    /* nicht durch Wände */
+    if (neu && typeof begehbar === 'function' && !begehbar(a.zone, X[0], X[2]) && begehbar(a.zone, a.x, a.z)) for (let i = 0; i < 15; i++) { const o = i * 3; V[o] = X[o] + (X[o] - V[o]) * .3; V[o + 2] = X[o + 2] + (X[o + 2] - V[o + 2]) * .3; }
+    return max * 90;
+  },
+  laeuft(a, dt) { const r = a.rd; if (r.still) return; if (r.pin) { r.u = Math.min(r.u + dt, .05); while (r.u >= 1 / 90) { r.u -= 1 / 90; this.schritt(a, r); } return; } r.t += dt; r.u = Math.min(r.u + dt, .06); const h = 1 / 90; let v = 1; while (r.u >= h) { r.u -= h; v = this.schritt(a, r); } if (v < .10) r.ruhe += dt; else r.ruhe = 0; if (r.t > .8 && r.ruhe > .25 || r.t > 4) r.still = 1; if (begehbar(a.zone, r.X[0], r.X[2]) || a.zone !== 'world') { a.x = r.X[0]; a.z = r.X[2]; } if (!r.auf && r.X[1] - r.bod[0] < .34 * r.S) { r.auf = 1; if (r.t > .12) KLANG.ort(KLANG.echt ? 'schlag' : 'stoss', a, .42, { r: rnd(.62, .78) }); } },
+  /* Punkte in Knochen */
+  setzen(a, M, dt) {
+    this.laeuft(a, dt); const { X, S } = a.rd, P = i => v3(X[i * 3], X[i * 3 + 1], X[i * 3 + 2]), mitte = (a, b) => v3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), rahmen = (m, x, y, o) => { const Y = nrm(y), X1 = nrm(sub(x, v3(Y[0] * dt3(x, Y), Y[1] * dt3(x, Y), Y[2] * dt3(x, Y)))), Z = crs(X1, Y); for (let k = 0; k < 3; k++) { m[k] = X1[k] * S; m[3 + k] = Y[k] * S; m[6 + k] = Z[k] * S; m[9 + k] = o[k]; } return m; };
+    const p0 = P(0), x0 = sub(P(9), P(10)), x2 = sub(P(3), P(4)), up = sub(P(1), p0), sm = mitte(P(3), P(4)), y2 = sub(sm, p0); rahmen(M[0], x0, up, p0); const Y2 = nrm(y2), X0 = nrm(x0), X2 = nrm(x2); rahmen(M[2], x2, y2, v3(sm[0] - Y2[0] * .243 * S, sm[1] - Y2[1] * .243 * S, sm[2] - Y2[2] * .243 * S)); rahmen(M[1], add(X0, X2), up, A.pt(M[0], 0, .08, 0)); rahmen(M[3], x2, add(nrm(sub(P(2), P(1))), Y2, .45), A.pt(M[2], 0, .332, .005));
+    const z2 = v3(M[2][6], M[2][7], M[2][8]), z0 = v3(M[0][6], M[0][7], M[0][8]), kette = (h, k, f, B, s, zf) => { const H = P(h), K = P(k), F = P(f), d = sub(K, mitte(H, F)), l = Math.hypot(d[0], d[1], d[2]), z = l > .02 ? v3(d[0] * s, d[1] * s, d[2] * s) : zf; ikSet(M[B], H[0], H[1], H[2], K[0], K[1], K[2], z[0], z[1], z[2], zf[0], zf[1], zf[2], S); ikSet(M[B + 1], K[0], K[1], K[2], F[0], F[1], F[2], z[0], z[1], z[2], zf[0], zf[1], zf[2], S); A.copy(M[B + 2], M[B + 1]); M[B + 2][9] = F[0]; M[B + 2][10] = F[1]; M[B + 2][11] = F[2]; };
+    kette(3, 5, 7, 4, -1, z2); kette(4, 6, 8, 7, -1, z2); kette(9, 11, 13, 10, 1, z0); kette(10, 12, 14, 13, 1, z0); A.rx(M[12], .55); A.rx(M[15], .55);
+  },
+};

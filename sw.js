@@ -1,9 +1,17 @@
-// Hält eine Kopie des Spiels bereit, damit es auch ohne Netz startet. Neue Fassungen haben Vorrang.
-const C = 'totengelaeut-11'; // neue Stimmen, Musik und Oberflächen: alter Vorrat wird beim Start gelöscht
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== C).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+/* Hades: Vorrat auf dem Gerät.
+   Klang, Musik und Bilder liegen dauerhaft im Vorrat und überstehen jede neue Fassung. Seite und Spieldatei kommen aus dem Netz, der Vorrat springt nur ohne Netz ein.
+   WICHTIG: kein skipWaiting. Ein neuer Dienst wartet, bis das Spiel geschlossen ist. Übernimmt er mitten im Laden, brechen auf dem iPhone die laufenden Downloads ab,
+   und dem Spiel fehlen Teile (so geschehen in Fassung 19.1). Geänderte Klang- oder Bilddateien bekommen einen neuen Namen, der Vorrat wird nie umbenannt. */
+const TON = 'totengelaeut-11', SPIEL = 'hades-spiel';
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== TON && n !== SPIEL).map(n => caches.delete(n)))).catch(() => { }).then(() => self.clients.claim())));
+const lege = async (name, key, r) => { try { const c = await caches.open(name); await c.put(key, r); if (name === SPIEL && /spiel-/.test(key)) { const k = (await c.keys()).filter(q => /spiel-/.test(q.url)); for (const q of k.slice(0, -2)) await c.delete(q); } } catch (e) { } };
+const aus = async (name, key) => { try { return await (await caches.open(name)).match(key); } catch (e) { } };
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  if (/\.(mp3|webp|flac)$/.test(e.request.url)) return e.respondWith(caches.match(e.request).then(h => h || fetch(e.request).then(r => { if (r.ok) { const k = r.clone(); caches.open(C).then(c => c.put(e.request, k)); } return r; })));
-  e.respondWith(fetch(e.request, e.request.mode === 'navigate' ? { cache: 'no-cache' } : {}).then(r => { if (r.ok) { const k = r.clone(); caches.open(C).then(c => c.put(e.request, k)); } return r; }).catch(() => caches.match(e.request)));
+  const q = e.request, u = new URL(q.url); if (q.method !== 'GET' || u.origin !== self.location.origin || q.headers.has('range')) return;
+  const key = u.origin + u.pathname, fest = /\.(mp3|webp|flac)$/.test(u.pathname) || /\/spiel-[^/]*$/.test(u.pathname), name = /\.(mp3|webp|flac)$/.test(u.pathname) ? TON : SPIEL;
+  e.respondWith((async () => {
+    if (fest && !/[?&]neu=/.test(u.search)) { const h = await aus(name, key); if (h) return h; }
+    try { const r = await fetch(q, q.mode === 'navigate' || /\.json$/.test(u.pathname) ? { cache: 'no-cache' } : {}); if (r.status === 200) { const k = r.clone(); e.waitUntil(lege(name, key, k)); } return r; }
+    catch (f) { return await aus(name, key) || (q.mode === 'navigate' ? await aus(SPIEL, new URL('./', self.location).href) || await aus(SPIEL, new URL('index.html', self.location).href) : 0) || Response.error(); }
+  })());
 });

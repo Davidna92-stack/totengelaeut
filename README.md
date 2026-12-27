@@ -40,3 +40,6 @@ Davids Körper beruht auf MakeHuman (CC0).
 ## Bewegungen
 
 Aufgenommen von Menschen: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), entstanden mit Förderung der NSF (EIA-0196217), frei verwendbar; BVH-Fassung von Bruce Hahne. Für das Spiel gekürzt und umgerechnet.
+
+## Aufbau
+Das Spiel wird als eine einzige Datei ausgeliefert (`spiel-….js`, erzeugt aus dem Quelltext). So startet es vollständig oder gar nicht, nie mit fehlenden Teilen. Der lesbare Quelltext liegt in `quelle/`. Die einzelnen Dateien im Hauptordner gehören noch zu Fassung 19.1 und bleiben nur für Geräte liegen, die deren Seite im Vorrat haben.
