@@ -28,7 +28,7 @@ const Bew = {
   },
   RUHE: { normal: 'last', mann: 'last', locker: 'last', macho: 'stark', stark: 'last', alt: 'last', frau: 'last', trau: 'last', angst: 'schau' },
   /* Stehen, reden, arbeiten. art: Name der Schleife, arme/rumpf: Gewicht */
-  spiel(T, o, t, arme, rumpf, bein, R) { R = this.nimm(o, t * o.f, R || this.A, 1); for (let k = 0; k < o.m; k++) { const j = o.j[k]; if (j < 0) continue; const w = k >= 20 ? bein : k >= 11 && k < 19 ? arme : rumpf; if (w) { let x = R[k]; if (o.k[k] === 'hx') x -= o.mi[k] * .8; else if (o.k[k] === 'ry' || o.k[k] === 'hy') x -= o.mi[k]; T[j] += (x - T[j]) * w; } } },
+  spiel(T, o, t, arme, rumpf, bein, R) { R = this.nimm(o, t * o.f, R || this.A, 1); for (let k = 0; k < o.m; k++) { const j = o.j[k]; if (j < 0) continue; const w = k >= 20 ? bein : k >= 11 && k < 19 ? arme : rumpf; if (w) { let x = R[k]; if (o.k[k] === 'hx') x = (x - o.mi[k]) * .6 + .02; /* der Blick geht geradeaus, nicht zu Boden */ else if (o.k[k] === 'ry' || o.k[k] === 'hy') x -= o.mi[k]; T[j] += (x - T[j]) * w; } } },
   steh(a, T, act, c, dt) {
     const D = BEWD.steh, h = this.zahl(a), t = c + h * .37; let n = 0, arme = 1, rumpf = 1, bein = 0; let g = 0; const s = this.art(a); if (a.look.trunk) arme = .5;
     if (act === 'idle' || act === 'fold' || act === 'guard') { n = a.wund && a.hp > 0 ? 0 : s === 'zomb' ? 0 : this.RUHE[s] || s; if (act !== 'idle') { arme = 0; rumpf = .7; } else rumpf = arme = .85; }

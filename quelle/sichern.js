@@ -23,6 +23,10 @@ const Stand = {
   /* kleines Bild vom letzten gezeichneten Bild der Welt */
   knips() { try { const c = document.createElement('canvas'), q = $('gl'), W = 176, H = 99, v = q.width / q.height, sw = v > W / H ? q.height * W / H : q.width, sh = sw * H / W; c.width = W; c.height = H; draw(0); c.getContext('2d').drawImage(q, (q.width - sw) / 2, (q.height - sh) / 2, sw, sh, 0, 0, W, H); return c.toDataURL('image/jpeg', .62); } catch (e) { return ''; } },
   speichern(k) { const f = this.geht(); if (f) return f; const s = G.pack(); s.ort = this.wo(); s.bild = this.knips(); s.ges = Math.round((G.flag.ges || 0)); if (!this.schreib(k, s)) return 'Speichern ging nicht. Der Speicher des Geräts ist voll.'; this.seit = 0; this.erinnert = 0; this.weg('pause'); this.zeige(); return ''; },
+  /* Spielstand als Text: zum Aufheben in den Notizen oder für ein anderes Gerät */
+  code(k) { const s = k ? this.holen(k) : G.pack(); if (!s) return ''; const o = { ...s }; delete o.bild; return 'TG1.' + btoa(unescape(encodeURIComponent(JSON.stringify(o)))); },
+  /* und zurück: legt ihn auf einen freien Platz. Gibt [Platz, Fehler] */
+  ausCode(t) { const s = G.unpack(String(t || '')); if (!s) return [0, 'Das ist kein gültiger Code. Kopiere ihn noch einmal vollständig.']; const f = this.liste().find(q => !q[1]); if (!f) return [0, 'Alle Plätze sind belegt. Lösche erst einen Spielstand.']; s.when = Date.now(); return this.schreib(f[0], s) ? [f[0], ''] : [0, 'Der Speicher des Geräts ist voll.']; },
   laden(k) { const s = this.holen(k); if (!s) return false; this.weg('pause'); this.seit = 0; G.restore(s); return true; },
   /* die App geht in den Hintergrund: merken, wo er steht */
   pause() { if (!G.p || G.p.hp <= 0 || G.mode === 'title' || G.mode === 'dead') return; const s = G.pack(); s.pause = 1; s.ort = this.wo(); this.schreib('pause', s); },

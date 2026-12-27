@@ -35,7 +35,7 @@ Gemeinfreie Fotoscans (CC0) von Poly Haven (polyhaven.com), verkleinert und ange
 
 ## Figuren
 
-Davids Körper beruht auf MakeHuman (CC0).
+Davids Körper beruht auf MakeHuman (CC0). Sein Gesicht (`davidnetz.js`, `texturen/r_david_g1.webp`) ist mit Zustimmung des Spielers aus dessen eigenen Fotos errechnet; die Fotos selbst liegen nicht hier.
 
 ## Bewegungen
 
@@ -59,5 +59,5 @@ Das Spiel wird als eine einzige Datei ausgeliefert (`spiel-….js`, erzeugt aus 
 ## Neu ab Fassung 20.2
 - Hände aller Leute (`haende.js`): Netz abgeleitet von der freien Grundfigur aus MakeHuman (CC0), Haut aus dem Bild der jeweiligen Figur
 - Köpfe aller Leute (`texturen/r_k*`): Netz abgeleitet von der freien Grundfigur aus MakeHuman (CC0), Gesichter, Haut und Haare nach Bildern, die der Spieler mit einem Bildgenerator erstellt hat; keine echten Menschen. Einige Köpfe sind aus zweien davon gemischt
-- Körper und Kleidung der Leute (`texturen/r_st*`, `r_la*`, `r_fr*`, `r_ar*`, `r_rei*`, `r_ha*`, `r_an*`), Blut, Feuer und Magie (`texturen/fleck1.webp`, `texturen/fx1.webp`), Bildränder und Nachtgesichter (`texturen/rand*`, `texturen/nacht*`): nach Bildvorlagen derselben Herkunft
+- Körper und Kleidung der Leute (`texturen/r_st*`, `r_la*`, `r_fr*`, `r_ar*`, `r_rei*`, `r_ha*`, `r_an*`), Rüstungen der Paladine (`r_pw*`), Blut, Feuer und Magie (`texturen/fleck1.webp`, `texturen/fx1.webp`), Bildränder und Nachtgesichter (`texturen/rand*`, `texturen/nacht*`): nach Bildvorlagen derselben Herkunft
 - Beim Bau benutzt, nicht mitgeliefert: Gesichtspunkte mit MediaPipe Face Landmark (Google, Apache License 2.0), Bildschärfung mit Real-ESRGAN (Xintao Wang, BSD 3-Clause)
