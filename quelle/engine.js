@@ -257,7 +257,7 @@ void main(){vec3 p=aP;float fade=1.;
  float ws=dot(aW,vec4(1.));vec4 r0=vec4(0.),r1=vec4(0.),r2=vec4(0.);for(int i=0;i<4;i++){int b=int(aB[i]+.5)*3;float w=aW[i]/ws;r0+=uB[b]*w;r1+=uB[b+1]*w;r2+=uB[b+2]*w;}
  vec4 q=vec4(p,1.);vec3 n=normalize(vec3(dot(r0.xyz,aN.xyz),dot(r1.xyz,aN.xyz),dot(r2.xyz,aN.xyz)));vec3 w=vec3(dot(r0,q),dot(r1,q),dot(r2,q));if(aN.w>.004){vec4 z=uB[80];float fl=sin(uT*2.3+aP.x*9.+aP.y*5.)*.5+sin(uT*3.7+aP.z*11.)*.5;w+=aN.w*(z.xyz*(1.-.8*max(0.,-dot(n.xz,z.xz)/max(length(z.xz),.02)))+vec3(fl*.012,0.,fl*.010)*z.w*(1.+uWind));}
 #ifdef FUR
- vSh=float(gl_InstanceID+1)/uFur.x;float fl=step(.5,abs(aC.a*255.-17.)<.5?1.:0.);w+=(n*uFur.y+vec3(0.,-.45,0.)*uFur.y*vSh)*vSh*fl;if(fl<.5)w=vec3(1e5);
+ vSh=float(gl_InstanceID+1)/uFur.x;float fl=abs(aC.a*255.-17.)<.5||abs(aC.a*255.-27.)<.5?1.:0.;w+=(n*uFur.y+vec3(0.,-.45,0.)*uFur.y*vSh)*vSh*fl*(aC.a*255.>20.?min(ws,1.):1.);if(fl<.5)w=vec3(1e5);
 #endif
 #ifdef HULL
  {float hd=distance(uEye,w);w+=n*uHull*clamp(.004+hd*.0021,.005,.036);}
@@ -334,7 +334,7 @@ void main(){
  }else if(m>=32){vec2 uv=vU*.01;A=texture(uA,vec3(uv,float(m-14)));B=texture(uNr,vec3(uv,float(m-14)));c=tint*A.rgb*A.rgb;rough=clamp(B.z,.16,1.);ao=B.w;N=nmap(N,uv,B.xy*2.-1.);
  
 #ifdef SKIN
- }else if(m==24||m==25){vec2 uv=vU*.01;A=texture(uKa,uv);if(m==24&&A.a<.5)discard;B=texture(uKb,uv);c=A.rgb*A.rgb*tint;rough=max(B.z,.34);ao=1.;{float gl=smoothstep(.30,.05,B.z);if(gl>0.)em+=c*gl*(2.3+.7*sin(uT*2.3+vU.y*.31)*sin(uT*1.1+vU.x*.23));}N=nmap(N,uv,(B.xy*2.-1.)*1.3);
+ }else if(m==24||m==25||m==27){vec2 uv=vU*.01;A=texture(uKa,uv);if(m==24&&A.a<.5)discard;B=texture(uKb,uv);c=A.rgb*A.rgb*tint;rough=max(B.z,.34);ao=1.;{float gl=smoothstep(.30,.05,B.z);if(gl>0.)em+=c*gl*(2.3+.7*sin(uT*2.3+vU.y*.31)*sin(uT*1.1+vU.x*.23));}N=nmap(N,uv,(B.xy*2.-1.)*1.3);
 #endif
  }else if(m==23){vec2 uv=vU*7.;A=texture(uA,vec3(uv,21.));B=texture(uNr,vec3(uv,21.));vec3 t=A.rgb*2.;c*=t*t;rough=clamp(B.z+.10,.2,1.);ao=mix(.55,1.,A.a);N=nmap(N,uv,(B.xy*2.-1.)*1.1);
  }else{int l=LY[m];float ts=TL[m];vec2 uv=vU*ts;if(uTaps>4&&dist<6.&&(m==2||m==4||m==12||m==10||m==3||m==18)){vec3 a_=dFdx(vW),b_=dFdy(vW);vec2 c_=dFdx(uv),d_=dFdy(uv);vec3 p_=cross(b_,N),q_=cross(N,a_);vec3 T_=p_*c_.x+q_*d_.x,B_=p_*c_.y+q_*d_.y;float dt_=dot(a_,p_);if(abs(dt_)>1e-12){vec2 vt=vec2(dot(V,T_),dot(V,B_))/dt_/max(dot(V,N),.35);float k_=.030*(1.-smoothstep(3.,6.,dist));vec2 u0=uv;float h1_=texture(uA,vec3(u0,float(l))).a;uv+=vt*(h1_-.7)*k_;float h2_=texture(uA,vec3(uv,float(l))).a;uv=u0+vt*((h1_+h2_)*.5-.7)*k_;}}A=texture(uA,vec3(uv,float(l)));B=texture(uNr,vec3(uv,float(l)));vec3 t=A.rgb*2.;c*=t*t;rough=B.z;ao=B.w;if(uTaps>4&&dist<5.5&&m!=9&&m!=17){vec4 dt=texture(uA,vec3(uv.yx*3.71+.13,float(l)));float dk=(1.-smoothstep(2.2,5.5,dist))*.55;c*=mix(1.,.5+dot(dt.rgb,vec3(.33)),dk);rough=clamp(rough+(dt.g-.5)*.25*dk,.1,1.);}float ns=m==7||m==0?.55:m==9?.35:m==13?.7:1.;N=nmap(N,uv,(B.xy*2.-1.)*ns);
@@ -387,7 +387,7 @@ void main(){
  }
 #endif
 #ifdef FUR
- if(m==17){vec2 q=vU*uFur.z;if(uFur.w>.5){q.x+=sin(vU.y*26.+vU.x*40.)*1.6;q.y*=.085;}vec2 id=floor(q);float r=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453);vec2 f=fract(q)-.5;if(vSh>0.&&(uFur.w>.5?(r<vSh*.72||abs(f.x)>.60*(1.-vSh*.6)):(r<vSh*.95||length(f)>.62*(1.-vSh*.75))))discard;c*=uFur.w>.5?.74+vSh*.42:.42+vSh*.95;c*=uFur.w>.5?.93+r*.16:.85+r*.35;ao*=.45+.55*vSh;trans=.2;}
+ if(m==17||m==27){vec2 q=vU*uFur.z;if(uFur.w>.5){q.x+=sin(vU.y*26.+vU.x*40.)*1.6;q.y*=.085;}vec2 id=floor(q);float r=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453);vec2 f=fract(q)-.5;if(vSh>0.&&(uFur.w>.5?(r<vSh*.72||abs(f.x)>.60*(1.-vSh*.6)):(r<vSh*.95||length(f)>.62*(1.-vSh*.75))))discard;c*=m==27?.80+vSh*.34:uFur.w>.5?.74+vSh*.42:.42+vSh*.95;c*=uFur.w>.5||m==27?.93+r*.16:.85+r*.35;ao*=.45+.55*vSh;trans=.2;}
 #endif
 #ifdef SKIN
  if(uBl.a>.01&&m!=8&&m!=14){float b1=texture(uTex,vec2(vO.x+vO.z*.6,vO.y)*1.35).r,b2=texture(uTex,vec2(vO.z-vO.x*.4,vO.y*.7)*3.9+.31).g,b3=texture(uTex,vec2(vO.x*4.+vO.z*3.,vO.y*.42)).r;float bn=b1*.55+b2*.2+b3*.25,bk=smoothstep(0.,.09,bn-(.72-uBl.a*.205));c=mix(c,uBl.rgb*(.22+.42*b2),bk*.90);rough=mix(rough,.24,bk*.85);metal*=1.-bk;trans*=1.-bk;}
@@ -622,7 +622,7 @@ const GLX = {
       p = this.P.terr; gl.useProgram(p.p); for (const s of V) if (s.mesh.cat === 'terr') stat(s.mesh);
       p = this.P.grass; gl.useProgram(p.p); gl.uniform1f(p.u.uGrass, 0); for (const s of I2) if (s.mesh.cat === 'grass') inst(s.mesh, s.vao, s.count); for (const q of this.batches.values()) if (q.n && q.mesh.cat === 'grass') inst(q.mesh, q.vao, q.n); if (f.grass) { gl.uniform1f(p.u.uGrass, Q.gr); for (const s of f.grass) { const d = dc(s); if (d < Q.gr + s.cr && vis(s)) { const l = s.lo && d > 15 + this.lv * 2 ? s.lo : s; inst(l.mesh || s.mesh, l.vao, s.count); } } }
       const a2c = T.ok && T.sam > 1; if (a2c) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); p = this.P.leaf; gl.useProgram(p.p); for (const s of I2) if (s.mesh.cat === 'leaf') { const l = lod(s); inst(l.mesh || s.mesh, l.vao, s.count); }
-      if (Q.fur) { p = this.P.fur; let on = 0; for (const b of this.skins) if (b.fur && vis(b)) { const d = dc(b); if (d > 15) continue; if (!on) { gl.useProgram(p.p); cull({ two: 1 }); consts(); on = 1; } bones(p, b); const n = Math.max(3, Math.round(Math.min(Q.fur, b.fur[0]) * (d < 7 ? 1 : .6))); gl.uniform4f(p.u.uFur, n, b.fur[1], b.fur[2], b.fur[3] || 0); gl.bindVertexArray(b.mesh.vao2 || b.mesh.vao); gl.drawElementsInstanced(gl.TRIANGLES, b.mesh.vao2 ? b.mesh.n2 : b.mesh.n, b.mesh.type, 0, n); } }
+      if (Q.fur) { p = this.P.fur; let on = 0; for (const b of this.skins) if (b.fur && vis(b)) { const d = dc(b); if (d > 15) continue; if (!on) { gl.useProgram(p.p); cull({ two: 1 }); consts(); on = 1; } bones(p, b); if (b.mesh.kleid && b.mesh.kleid.a) { this.bind(9, b.mesh.kleid.a); this.bind(10, b.mesh.kleid.b); gl.activeTexture(gl.TEXTURE0); } const n = Math.max(3, Math.round(Math.min(Q.fur, b.fur[0]) * (d < 7 ? 1 : .6))); gl.uniform4f(p.u.uFur, n, b.fur[1], b.fur[2], b.fur[3] || 0); gl.bindVertexArray(b.mesh.vao2 || b.mesh.vao); gl.drawElementsInstanced(gl.TRIANGLES, b.mesh.vao2 ? b.mesh.n2 : b.mesh.n, b.mesh.type, 0, n); } }
       gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     };
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true); gl.frontFace(gl.CCW); gl.depthFunc(gl.LEQUAL);

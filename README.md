@@ -50,3 +50,8 @@ Das Spiel wird als eine einzige Datei ausgeliefert (`spiel-….js`, erzeugt aus 
 - Stahl und Kettengeflecht: ambientCG, CC0 (Metal024, Chainmail004)
 - Schriften Alegreya und Grenze Gotisch: SIL Open Font License 1.1, Lizenztexte in `schrift/`
 - Bilder der Gegenstände: eigene Aufnahmen aus den Modellen des Spiels
+
+## Neu ab Fassung 20.1
+- Körper der Gegner (`texturen/r_*`: Wölfe, Keiler, Bären, Ratte, Echse, Rotkappen, Tote, Skelette, Räuber, Riesen), Bilder der Alltagsdinge (`texturen/ding_d1.webp`) und der Holzschnitt der Kapitel (`texturen/akt_boot1.webp`): nach Bildvorlagen, die der Spieler mit einem KI-Bildgenerator erstellt hat; keine echten Menschen
+- Stimmen der Gegner und Klänge für Gegenstände und Welt (`klang/wesen1.mp3`, `klang/welt1.mp3`): geschichtet aus gemeinfreien Aufnahmen (CC0, OpenGameArt), künstlichen Kehllauten (Supertonic 3) und berechneten Klängen
+- Das Kampfverhalten wählt Ziele nach ihrem Nutzen; die Idee dieses Musters stammt aus freien Spielbibliotheken wie Yuka (MIT), der Quelltext ist eigener
