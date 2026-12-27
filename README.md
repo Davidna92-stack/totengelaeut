@@ -45,6 +45,7 @@ Aufgenommen von Menschen: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu
 Das Spiel wird als eine einzige Datei ausgeliefert (`spiel-….js`, erzeugt aus dem Quelltext). So startet es vollständig oder gar nicht, nie mit fehlenden Teilen. Der lesbare Quelltext liegt in `quelle/`. Die einzelnen Dateien im Hauptordner gehören noch zu Fassung 19.1 und bleiben nur für Geräte liegen, die deren Seite im Vorrat haben.
 
 ## Weitere Quellen ab Fassung 19.3
+- Rüstungen der drei Gilden (`texturen/r_*`, `texturen/ding_c1.webp`): nach Bildvorlagen, die der Spieler selbst mit einem Bildgenerator erstellt hat; nur Kleidung, keine Gesichter
 - Waffenmodelle nach Fotos: Poly Haven, CC0 (antique_estoc, ornate_medieval_dagger, ornate_medieval_mace, ornate_war_hammer, wooden_handle_saber, machete, fish_knife, wooden_axe, wooden_axe_02, wooden_axe_03, picke_dirty_01), vereinfacht und umgeformt
 - Stahl und Kettengeflecht: ambientCG, CC0 (Metal024, Chainmail004)
 - Schriften Alegreya und Grenze Gotisch: SIL Open Font License 1.1, Lizenztexte in `schrift/`
