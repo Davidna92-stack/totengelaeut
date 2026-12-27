@@ -35,7 +35,7 @@ const KLANG = {
   lade(c) { this.bank = {}; for (const k in this.roh) for (const D of this.roh[k]) this.nimm(c, k, D); this.ready = 1; },
   async build(c) {
     if (this.bank) return; const B = this.bank = {}, R = (a, b) => a + Math.random() * (b - a), nap = () => new Promise(r => setTimeout(r, 6));
-    const add = async (k, n, f, v = .9) => { for (let i = 0; i < n; i++) { let d = f(i); d = Array.isArray(d) ? d : [d]; const m = c.createBuffer(d.length, d[0].length, this.sr); d.forEach((q, j) => m.getChannelData(j).set(this.norm(q, v))); if (this.melde) this.melde({ k, D: m.D }); else (B[k] = B[k] || []).push(m); await nap(); } };
+    const add = async (k, n, f, v = .9) => { if (this.nur && !this.nur.includes(k)) return; for (let i = 0; i < n; i++) { let d = f(i); d = Array.isArray(d) ? d : [d]; const m = c.createBuffer(d.length, d[0].length, this.sr); d.forEach((q, j) => m.getChannelData(j).set(this.norm(q, v))); if (this.melde) this.melde({ k, D: m.D }); else (B[k] = B[k] || []).push(m); await nap(); } };
     /* Treffer und Waffen */
     await add('hieb', 4, () => { const l = R(.24, .3), n = this.rausch(l), a = this.mund(n, [[R(300, 420), R(900, 1300), 1.3, 1], [900, R(2400, 3400), 1.6, .5]]); return this.huelle(a, l * .55, l * .4, 1.2); });
     await add('hieb2', 3, () => { const l = R(.4, .48), a = this.mund(this.rausch(l), [[R(170, 230), R(600, 800), 1.2, 1.3], [500, 1700, 1.5, .5]]); return this.huelle(a, l * .6, l * .36, 1.2); });
@@ -98,4 +98,4 @@ const KLANG = {
   L: {}, dauer(k, v, r = 1) { const c = AU.c, b = this.bank && this.bank[k]; if (!c || !b) return; let q = this.L[k]; if (!q || q.c !== c) { if (v < .003) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b[0]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(AU.fx); s.start(0, Math.random() * b[0].duration); q = this.L[k] = { c, s, g, v: 0 }; } if (Math.abs(q.v - v) > .002) { q.v = v; q.g.gain.setTargetAtTime(v, c.currentTime, 1.1); } if (v < .003 && q.g.gain.value < .002) { try { q.s.stop(); } catch (e) { } delete this.L[k]; } }
 };
 
-if (typeof document === 'undefined' && typeof self !== 'undefined' && self.postMessage) self.onmessage = () => { KLANG.melde = m => self.postMessage(m); KLANG.build({ createBuffer: (n, l) => { const D = []; for (let i = 0; i < n; i++) D.push(new Float32Array(l)); return { D, getChannelData: i => D[i] }; }, }).catch(e => { throw e; }); };
+if (typeof document === 'undefined' && typeof self !== 'undefined' && self.postMessage) self.onmessage = () => { const nur = /[?&]nur=([a-z0-9_,]+)/.exec(self.location.search || ''); if (nur) KLANG.nur = nur[1].split(','); KLANG.melde = m => self.postMessage(m); KLANG.build({ createBuffer: (n, l) => { const D = []; for (let i = 0; i < n; i++) D.push(new Float32Array(l)); return { D, getChannelData: i => D[i] }; }, }).catch(e => { throw e; }); };

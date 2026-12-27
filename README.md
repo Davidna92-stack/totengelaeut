@@ -19,4 +19,20 @@ Auf dieser Seite liegt der Spielstand nur im Browser des Geräts.
 
 ## Stimmen
 
-Künstlich erzeugt mit Piper. Stimmmodell „MLS medium“, trainiert auf Multilingual LibriSpeech (MLS; Pratap, Xu, Sriram, Synnaeve, Collobert, 2020; openslr.org/94), Lizenz CC BY 4.0 (creativecommons.org/licenses/by/4.0/deed.de), Tonhöhe und Klang bearbeitet. Weitere Stimme aus dem M-AILABS Speech Dataset, © 2017–2019 M-AILABS. Aussprache: eSpeak NG.
+Künstlich erzeugt mit Supertonic 3 von Supertone (Modelllizenz OpenRAIL-M), danach in Tonhöhe, Klang und Raum bearbeitet. Es spricht kein echter Mensch.
+
+## Musik
+
+Alle Stücke sind gemeinfrei (CC0) und stammen von OpenGameArt: RandomMind (Exploration, Harvest Season, Bard's Tale, Old Tower Inn, King's Feast, Battle, Defeat, Lament for a Warrior's Soul), The Oracle (Frost in the Northern Winter), A_Thor (Mysterious Winds), Tsorthan Grove (Lamentation of the Frozen Wastes), Tozan (Medieval 5), Spring Spring (Within the abandoned castle, War theme), SubspaceAudio / Juhani Junkala (Horror Atmosphere), MintoDog (Great Labyrinth), Bobjt (Castle cellar), Umplix (Ambience of a fallen age, Cathedral), congusbongus (Ancient Caverns), christislord (Chant), Cethiel (Laments of the War), skrjablin (The Final Battle), cesisco (Fantasy Choir), nene (Fall of Nightmares), Emma_MA (Determined Pursuit), KiluaBoy (Through Fire Through Sea), Frenchyboy (Tragic Death), Zodik (Deep Choir). Schnitt, Lautstärke und Übergänge wurden angepasst.
+
+## Geräusche
+
+Gemeinfreie Aufnahmen (CC0) von OpenGameArt, geschnitten und gemischt. Einzelne Geräusche werden im Spiel berechnet.
+
+## Oberflächen
+
+Gemeinfreie Fotoscans (CC0) von Poly Haven (polyhaven.com), verkleinert und angepasst.
+
+## Figuren
+
+Davids Körper beruht auf MakeHuman (CC0).

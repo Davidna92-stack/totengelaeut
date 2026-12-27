@@ -205,7 +205,7 @@ function mon(a, dt) {
   }
   else if (a.st === 'alert') { // Drohen: Wer jetzt zurückweicht, wird in Ruhe gelassen
     a.al += dt; a.spd *= .8; turn(a, Math.atan2(p.x - a.x, p.z - a.z), 5, dt); a.drawn = a.weapon ? 1 : 0; a.act = zomb ? 'zidle' : m.rig === 'human' && a.weapon ? 'fight' : m.rig === 'quad' ? 'droh' : 'idle'; if (m.rig === 'quad' && a.al > 1.1 && !a.kn2) { a.kn2 = 1; AU.mon(m.snd, .8); }
-    if (m.hum && a.al > .2 && !a.warn) { a.warn = 1; G.say(a, a.k === 'jorg' ? 'Brandt schickt Botenjungen? Dann bring ihr das zurück.' : pick(['Halt! Das ist unser Weg.', 'Falsches Lager, Bürschchen.', 'Noch ein Schritt, und du bleibst hier.'])); } if (zu) a.al = Math.min(a.al, 1.6); if (zu ? pd < Math.min(nah, 3.4) : pd < nah || a.al > (m.rig === 'quad' ? 3.2 : 2.6) && pd < voll * 1.1) { a.kn2 = 0; wake(a); AU.mon(m.snd, .8); } else if (pd > voll * 1.35 + (zu ? 3 : 0)) { a.kn2 = 0; a.st = 'idle'; a.wait = rnd(1, 3); }
+    if (m.hum && a.al > .2 && !a.warn) { a.warn = 1; G.say(a, a.k === 'jorg' ? 'Brandt schickt Botenjungen? Dann bring ihm das zurück.' : pick(['Halt! Das ist unser Weg.', 'Falsches Lager, Bürschchen.', 'Noch ein Schritt, und du bleibst hier.'])); } if (zu) a.al = Math.min(a.al, 1.6); if (zu ? pd < Math.min(nah, 3.4) : pd < nah || a.al > (m.rig === 'quad' ? 3.2 : 2.6) && pd < voll * 1.1) { a.kn2 = 0; wake(a); AU.mon(m.snd, .8); } else if (pd > voll * 1.35 + (zu ? 3 : 0)) { a.kn2 = 0; a.st = 'idle'; a.wait = rnd(1, 3); }
   }
   else if (a.st === 'chase') {
     if (m.boss && !a.ph2 && a.hp < a.hpMax * .5 && a.hp > 0) { a.sturm = null; G.phase2(a); return; }

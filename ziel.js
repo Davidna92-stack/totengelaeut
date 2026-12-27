@@ -26,7 +26,7 @@ const Ziel = (() => {
     schmuggel: [[/alle drei|eingekochtes/, ['egil', 'hinnerk']], [/./, offen1(ding('sm'), 'egil')]],
     grenze: [[/Berta streitet/, 'veit'], [/Schäfer Veit hat/, ['berta', 'grete']], [/Grete will|wirklich versetzt/, 'berta'], [/./, offen1(ding('stein'), [-84, 140])]],
     meiler: [[/ist tot/, ['rasmus', 'ilse', 'quendel']], [/Werk von/, P.asche], [/./, offen1(tier('assel'), P.koehler)]],
-    bote: [[/ist frei|ist offen/, 'lutz'], [/./, P.habicht]], wolf: [[/Alle drei|aus der Kuhle/, 'wiebke'], [/wurde von Wiebkes/, offen1(tier('graurueck'), ding('koeder'), [32, -152])], [/./, offen1(ding('wf'), P.koehler)]],
+    bote: [[/ist frei|ist offen/, 'lutz'], [/./, P.habicht]], wolf: [[/Alle drei|aus der Kuhle/, 'wiebke'], [/wurde von Wigands/, offen1(tier('graurueck'), ding('koeder'), [32, -152])], [/./, offen1(ding('wf'), P.koehler)]],
     graeber: [[/Vorarbeiter|Ring mit|Ambros hat bezahlt/, 'liese'], [/Hinter den/, ['isolde', 'ambros']], [/./, P.grave]],
     fluch: [[/Jorun vor dreißig|Brautkranz/, 'brock'], [/Brock geht/, 'ragna'], [/./, P.weide]]
   };

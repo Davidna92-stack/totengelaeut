@@ -28,8 +28,20 @@ const Kunde = {
 
   /* ---------- Verzeichnis ---------- */
   FACH: { str: 'Stärke', dex: 'Geschick', mel: 'Einhand', zwei: 'Zweihand', bow: 'Bogen', mpMax: 'Mana' },
+  /* Unterricht nach Fächern und Berufen: kurz fürs Kartenzeichen, lang mit der Grenze des Lehrers */
+  GRUPPE: [['Stärke', 'str'], ['Geschick', 'dex'], ['Einhand', 'mel'], ['Zweihand', 'zwei'], ['Bogen', 'bow'], ['Mana', 'mpMax'], ['Magie', 'c1', 'c2', 'c3'], ['Schmieden', 'smith', 'smith2'], ['Alchemie', 'alch', 'alch2'], ['Jagd', 'skin', 'beute'], ['Schlösser', 'lock'], ['Kniffe', 'ausd', 'schl', 'akro', 'meuch', 'ripo', 'wucht', 'pfund', 'scharf', 'zaeh', 'todes', 'sparsam', 'echo']],
+  BIS: { smith: 'bis Geselle', smith2: 'bis Meister', alch: 'bis Geselle', alch2: 'bis Meister', c1: 'bis erster Kreis', c2: 'bis zweiter Kreis', c3: 'bis dritter Kreis', skin: 'Tiere ausnehmen', lock: 'Truhen öffnen' },
+  WERT: { bow: 'bowS' },
+  lehre(n) {
+    const T = n.top.filter(t => t.teach); if (!T.length) return null; const p = G.p, J = T.filter(t => { try { return !t.c || t.c(); } catch (e) { return 0; } }), lim = {};
+    for (const t of J.length ? J : T) { let l = {}; try { l = (typeof t.lim === 'function' ? t.lim() : t.lim) || {}; } catch (e) { } for (const k of t.teach) lim[k] = Math.max(lim[k] || 0, this.FACH[k] ? l[k] || 30 : 1); }
+    const g = []; for (const [n1, ...K] of this.GRUPPE) { const h = K.filter(k => lim[k]); if (!h.length) continue; const z = h[h.length - 1], w = this.FACH[z], aus = w ? (p[this.WERT[z] || z] || 0) >= lim[z] : h.every(k => p.tal[k]); g.push({ n: n1, k: h, aus, s: w ? `bis ${lim[z]}` : n1 === 'Kniffe' ? h.map(k => (TALENT[k] || [k])[0]).join(', ') : this.BIS[z] || '' }); }
+    return { zu: !J.length, f: Object.keys(lim), lim, g, t: J[0] || T[0], kurz: g.map(q => q.n), lang: (J.length ? 'Lehrt ' : 'Lehrt dich noch nicht: ') + g.map(q => (q.n === 'Kniffe' ? q.s : q.n + (q.s ? ' ' + q.s : '')) + (q.aus ? ' (ausgelernt)' : '')).join(', ') };
+  },
   kennt(k) { return !!(G.flag['m_' + k] || G.flag['h_' + k]); },
-  lehrer() { const o = []; for (const k in G.npc) { const a = G.npc[k], n = a.npc; if (!this.kennt(k) || a.zone === 'x') continue; const T = n.top.filter(t => t.teach); if (!T.length) continue; const jetzt = T.filter(t => !t.c || t.c()), f = [...new Set((jetzt.length ? jetzt : T).flatMap(t => t.teach))]; o.push({ art: 'book', k, a, n: a.n, x: a.x, z: a.z, zone: a.zone, zu: !jetzt.length, f, t: jetzt[0] || T[0], s: (jetzt.length ? '' : 'Lehrt dich noch nicht: ') + f.map(q => this.FACH[q] || (TALENT[q] || [q])[0]).slice(0, 4).join(', ') + (f.length > 4 ? ' …' : '') }); } return this.ordne(o); },
+  lehrer(fach) { const o = []; for (const k in G.npc) { const a = G.npc[k]; if (!this.kennt(k) || a.zone === 'x') continue; const L = this.lehre(a.npc); if (!L || fach && !L.kurz.includes(fach)) continue; o.push({ art: 'book', k, a, n: a.n, x: a.x, z: a.z, zone: a.zone, zu: L.zu, f: L.f, lim: L.lim, g: L.g, t: L.t, s: L.lang }); } return this.ordne(o); },
+  /* Fächer, für die man überhaupt schon jemanden kennt */
+  faecher() { const s = new Set(this.lehrer().flatMap(e => e.g.map(q => q.n))); return this.GRUPPE.map(q => q[0]).filter(n => s.has(n)); },
   haendler() { const o = []; for (const k in G.npc) { const a = G.npc[k]; if (!a.npc.shop || !this.kennt(k) || a.zone === 'x') continue; const W = this.ware(a); o.push({ art: 'coin', k, a, n: a.n, x: a.x, z: a.z, zone: a.zone, s: W.arten.join(', ') + (W.ab ? `. Mehr ab Stufe ${W.ab}` : '') }); } return this.ordne(o); },
   gilden() { const o = []; for (const g in GEM) { const D = GEM[g], a = G.npc[D.chef]; if (!a || !(this.kennt(D.chef) || G.flag['hg_' + g])) continue; const r = typeof rangVon === 'function' ? rangVon(g) : -1; o.push({ art: 'armor', k: D.chef, g, a, n: D.n, x: a.x, z: a.z, zone: a.zone, s: r >= 0 ? `Dein Rang: ${D.r[r][0]}` : `Anführer: ${a.n}` }); } return o; },
   verliese() { return World.portals.filter(q => (G.known[q.zone] || G.flag['ges_' + q.zone]) && DUN[q.zone]).map(q => { const g = GRUND[q.zone]; return { art: 'exit', k: q.zone, n: DUN[q.zone].name, x: q.x, z: q.z, zone: 'world', s: g ? `Stufe ${g[0]} bis ${g[2]}` : '' }; }).sort((a, b) => a.s.localeCompare(b.s, 'de', { numeric: true })); },

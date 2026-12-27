@@ -78,9 +78,9 @@ const VO = {
   list: [], cur: null, id: 0, buf: {}, idx: null, src: null,
   /* Aufnahmen: Datei stimmen/<Prüfsumme aus Sprecher|Text>.mp3, Verzeichnis stimmen/index.json mit den Dauern */
   key(k, t) { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(k + '|' + t)) { h ^= b; h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, '0'); },
-  async index() { if (window.claude || location.protocol === 'file:' && !window.TESTVO) return; try { const r = await fetch('stimmen5/index.json'); if (r.ok) this.idx = await r.json(); } catch (e) { } },
+  async index() { if (window.claude || location.protocol === 'file:' && !window.TESTVO) return; try { const r = await fetch('stimmen6/index.json'); if (r.ok) this.idx = await r.json(); } catch (e) { } },
   rec() { return !!(this.idx && AU.c && G.opt.voice !== 0 && G.opt.dev !== 1); },
-  get(id) { if (this.buf[id]) return this.buf[id]; const K = Object.keys(this.buf); if (K.length > 40) for (const q of K.slice(0, 15)) delete this.buf[q]; const p = this.buf[id] = fetch('stimmen5/' + id + '.mp3').then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((ok, no) => AU.c.decodeAudioData(b, ok, no))); p.catch(() => { delete this.buf[id]; }); return p; },
+  get(id) { if (this.buf[id]) return this.buf[id]; const K = Object.keys(this.buf); if (K.length > 40) for (const q of K.slice(0, 15)) delete this.buf[q]; const p = this.buf[id] = fetch('stimmen6/' + id + '.mp3').then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((ok, no) => AU.c.decodeAudioData(b, ok, no))); p.catch(() => { delete this.buf[id]; }); return p; },
   /* nächste Zeilen schon laden, während eine gesprochen wird */
   pre(L) { if (this.rec()) for (const [k, t] of L) { const id = this.key(k, t); if (this.idx[id]) this.get(id); } },
   ok() { return this.rec() || this.okDev(); },
