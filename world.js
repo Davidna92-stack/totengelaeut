@@ -282,8 +282,10 @@ const instRock = [];
 function inst(x, y, z, ry, s, sy = s, c = [1, 1, 1]) { const q = Math.cos(ry), r = Math.sin(ry); return [q * s, 0, -r * s, 0, sy, 0, r * s, 0, q * s, x, y, z, c[0], c[1], c[2], 0]; }
 
 const indoors = (x, z) => { if (Math.hypot(x - P.tower[0], z - P.tower[1]) < 7.2) return true; for (const k in World.houses) { const h = World.houses[k], c = Math.cos(h.ry), s = Math.sin(h.ry), a = x - h.x, b = z - h.z; if (Math.abs(a * c - b * s) < h.w / 2 + .4 && Math.abs(a * s + b * c) < h.d / 2 + .4) return true; } return false; };
+/* Lichtungen [x, z, r]: Hier steht kein Baum. Gestrichen wird erst nach dem Würfeln, damit der übrige Wald bleibt, wie er ist. */
+const KAHL = [];
 function scatter() {
-  const r = rng(1234), cells = new Map(); const put = (m, x, z, a) => { const k = m + '|' + Math.floor(x / 64) + '|' + Math.floor(z / 64); let c = cells.get(k); if (!c) cells.set(k, c = { m, a: [], x: Math.floor(x / 64) * 64 + 32, z: Math.floor(z / 64) * 64 + 32 }); c.a.push(...a); };
+  const r = rng(1234), cells = new Map(); const put = (m, x, z, a) => { if (KAHL.some(k => Math.hypot(x - k[0], z - k[1]) < k[2])) return; const k = m + '|' + Math.floor(x / 64) + '|' + Math.floor(z / 64); let c = cells.get(k); if (!c) cells.set(k, c = { m, a: [], x: Math.floor(x / 64) * 64 + 32, z: Math.floor(z / 64) * 64 + 32 }); c.a.push(...a); };
   const clearOf = (x, z, pad) => { for (const f of FLATS) if (Math.hypot(x - f[0], z - f[1]) < f[2] + pad) return false; for (const l of World.lamps) if (Math.hypot(x - l.x, z - l.z) < 3) return false; for (const l of World.echoes) if (Math.hypot(x - l.x, z - l.z) < 3.5) return false; return World.roadDist(x, z) > 1.6 + pad * .3 && !(x > -146 && x < -98 && z > 138 && z < 164); };
   let n = 0; for (let t = 0; t < 9000 && n < 1500; t++) {
     const x = (r() - .5) * 500, z = (r() - .5) * 500, h = World.height(x, z); if (h < .7 || h > 62 || World.slope(x, z) > .95) continue;

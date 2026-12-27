@@ -36,3 +36,7 @@ Gemeinfreie Fotoscans (CC0) von Poly Haven (polyhaven.com), verkleinert und ange
 ## Figuren
 
 Davids Körper beruht auf MakeHuman (CC0).
+
+## Bewegungen
+
+Aufgenommen von Menschen: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), entstanden mit Förderung der NSF (EIA-0196217), frei verwendbar; BVH-Fassung von Bruce Hahne. Für das Spiel gekürzt und umgerechnet.

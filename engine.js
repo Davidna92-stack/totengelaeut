@@ -43,7 +43,7 @@ const A = {
   pt(m, x, y, z) { return [m[0] * x + m[3] * y + m[6] * z + m[9], m[1] * x + m[4] * y + m[7] * z + m[10], m[2] * x + m[5] * y + m[8] * z + m[11]]; }
 };
 
-const MAT = { plain: 0, ground: 1, brick: 2, wood: 3, shingle: 4, leaf: 5, metal: 6, cloth: 7, glow: 8, skin: 9, plaster: 10, rock: 11, thatch: 12, leather: 13, ghost: 14, bone: 15, bark: 16, fur: 17, cobble: 18, beam: 19 };
+const MAT = { plain: 0, ground: 1, brick: 2, wood: 3, shingle: 4, leaf: 5, metal: 6, cloth: 7, glow: 8, skin: 9, plaster: 10, rock: 11, thatch: 12, leather: 13, ghost: 14, bone: 15, bark: 16, fur: 17, cobble: 18, beam: 19, blut: 22 };
 const hex = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 
 /* ---------- mesh builder ---------- */
@@ -255,7 +255,7 @@ out vec3 vW,vN,vC,vO,vON;out vec2 vU;out float vM;out float vF;
 void main(){vec3 p=aP;float fade=1.;
 #ifdef SKIN
  float ws=dot(aW,vec4(1.));vec4 r0=vec4(0.),r1=vec4(0.),r2=vec4(0.);for(int i=0;i<4;i++){int b=int(aB[i]+.5)*3;float w=aW[i]/ws;r0+=uB[b]*w;r1+=uB[b+1]*w;r2+=uB[b+2]*w;}
- vec4 q=vec4(p,1.);vec3 n=normalize(vec3(dot(r0.xyz,aN.xyz),dot(r1.xyz,aN.xyz),dot(r2.xyz,aN.xyz)));vec3 w=vec3(dot(r0,q),dot(r1,q),dot(r2,q));
+ vec4 q=vec4(p,1.);vec3 n=normalize(vec3(dot(r0.xyz,aN.xyz),dot(r1.xyz,aN.xyz),dot(r2.xyz,aN.xyz)));vec3 w=vec3(dot(r0,q),dot(r1,q),dot(r2,q));if(aN.w>.004){vec4 z=uB[80];float fl=sin(uT*2.3+aP.x*9.+aP.y*5.)*.5+sin(uT*3.7+aP.z*11.)*.5;w+=aN.w*(z.xyz*(1.-.8*max(0.,-dot(n.xz,z.xz)/max(length(z.xz),.02)))+vec3(fl*.012,0.,fl*.010)*z.w*(1.+uWind));}
 #ifdef FUR
  vSh=float(gl_InstanceID+1)/uFur.x;float fl=step(.5,abs(aC.a*255.-17.)<.5?1.:0.);w+=(n*uFur.y+vec3(0.,-.45,0.)*uFur.y*vSh)*vSh*fl;if(fl<.5)w=vec3(1e5);
 #endif
@@ -329,6 +329,8 @@ void main(){
   if(uIndoor<.5){float ms=smoothstep(.35,.85,up+(x.a*w.x+z.a*w.z+y.a*w.y-.5)*.9);vec3 g=texture(uA,vec3(vW.xz*.6,0.)).rgb*2.;c=mix(c,vec3(.050,.066,.022)*g*g,ms*.85);}c*=1.-uWet*.3;rough=mix(rough,.4,uWet*.6);
  }else if(m==8){em=tint*7.;c*=.2;
  }else if(m==14){float fr=pow(1.-abs(dot(N,V)),1.6);em=tint*(.35+fr*4.)*(.75+.25*sin(uT*3.+vW.y*5.));c*=.15;
+ }else if(m==22){ // Blut: Rand aus Rauschen, innen dunkel und nass, außen dünn und schon angetrocknet
+  vec2 g=vW.xz;float a1=texture(uTex,g*.31).r,a2=texture(uTex,g*1.07+.3).r,a3=texture(uTex,g*3.7).r,r=vU.x+(a1-.5)*.75*min(vU.x*2.,1.)+(a2-.5)*.42+(a3-.5)*.16;if(smoothstep(.86,.70,r)<ign(gl_FragCoord.xy))discard;float t=smoothstep(.80,.35,r);c=tint*mix(1.0,.42,t)*vec3(1.,.9,.7)*(.75+a3*.5);rough=mix(.68,.40,t);ao=.62;N=normalize(N+vec3(a3-.5,0.,a2-.5)*.10);
  }else{int l=LY[m];float ts=TL[m];vec2 uv=vU*ts;if(uTaps>4&&dist<6.&&(m==2||m==4||m==12||m==10||m==3||m==18)){vec3 a_=dFdx(vW),b_=dFdy(vW);vec2 c_=dFdx(uv),d_=dFdy(uv);vec3 p_=cross(b_,N),q_=cross(N,a_);vec3 T_=p_*c_.x+q_*d_.x,B_=p_*c_.y+q_*d_.y;float dt_=dot(a_,p_);if(abs(dt_)>1e-12){vec2 vt=vec2(dot(V,T_),dot(V,B_))/dt_/max(dot(V,N),.35);float k_=.030*(1.-smoothstep(3.,6.,dist));vec2 u0=uv;float h1_=texture(uA,vec3(u0,float(l))).a;uv+=vt*(h1_-.7)*k_;float h2_=texture(uA,vec3(uv,float(l))).a;uv=u0+vt*((h1_+h2_)*.5-.7)*k_;}}A=texture(uA,vec3(uv,float(l)));B=texture(uNr,vec3(uv,float(l)));vec3 t=A.rgb*2.;c*=t*t;rough=B.z;ao=B.w;if(uTaps>4&&dist<5.5&&m!=9&&m!=17){vec4 dt=texture(uA,vec3(uv.yx*3.71+.13,float(l)));float dk=(1.-smoothstep(2.2,5.5,dist))*.55;c*=mix(1.,.5+dot(dt.rgb,vec3(.33)),dk);rough=clamp(rough+(dt.g-.5)*.25*dk,.1,1.);}float ns=m==7||m==0?.55:m==9?.35:m==13?.7:1.;N=nmap(N,uv,(B.xy*2.-1.)*ns);
   if(m==4)c=mix(vec3(dot(c,vec3(.34))),c,.80)*.70;else if(m==10)c*=vec3(.78,.74,.66);else if(m==18)c*=vec3(.80,.79,.77);
   if(m==2||m==4||m==12||m==10||m==3||m==19||m==18){float mc=texture(uTex,vec2(vW.x+vW.z*.7,vW.y*.8+vW.z*.2)*.043).r;c*=.66+mc*.68;if(uIndoor<.5){rough=mix(rough,rough*.6,uWet*.7);c*=1.-uWet*.25*step(0.,N.y);}
