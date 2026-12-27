@@ -98,7 +98,7 @@ function ringen(a, dt, d) { // d: Abstand vom Ziel bis zum Rand des Gegners
   if (ar === 'wand') { a.hint = an > 1.7 && d < m.re * .75 ? (a.hint || 0) + dt : 0; if (a.hint > .7 && a.cd < .8) { a.hint = 0; a.atk = { t: .10, a: 'slam', hit: 0, stampf: 1, unb: 1 }; if (m.snd) AU.mon(m.snd, .9); return; } } // wer sich hinter einen Riesen stellt, bekommt den Fuß zu spüren
   if (a.dran > 0 || ar === 'wand') {
     if (a.cd <= 0 && ar === 'stoss' && d > 2.8 && d < 13 && an < .3 && hoch < 2 && sicht(a)) { a.sturm = { t: 0, ph: 0, y: zu, w: 0, L: d + 4.5 }; a.dran = 6; return; }
-    if (a.cd <= 0 && ar === 'rudel' && d > 1.4 && d < m.re + 1.9 && an < .32 && hoch < 1.8) { a.atk = { t: 0, a: 's0', hit: 0, leap: 1, unb: 0 }; if (m.snd) AU.mon(m.snd, .8); return; }
+    if (a.cd <= 0 && ar === 'rudel' && d > 1.4 && d < m.re + 1.9 && an < .32 && hoch < 1.8) { a.atk = { t: 0, a: a.rig === 'human' && m.swing || 's0', hit: 0, leap: 1, unb: 0 }; if (m.snd) AU.mon(m.snd, .8); return; }
     if (ar === 'wand' && d < m.re * .42 && a.cd > .2) { a.kw = undefined; schiebe(a, dt, m.re * .7 + a.r, 2.2); return gang(a); }
     if (d < m.re * .82 && hoch < 2.6) { turn(a, zu, m.big ? 3 : 7, dt); a.spd = lerp(a.spd, 0, dt * 9); if (a.cd <= 0 && an < .6) return angriffWahl(a); } else goTo(a, p.x, p.z, m.sp * (a.hp < a.hpMax * .4 && m.ring ? 1.25 : 1), dt);
     return gang(a);
@@ -136,7 +136,7 @@ function monAtk(a, dt, d) {
   if (k.hl > 0 && k.t > .33) { k.hl -= dt; turn(a, zu, m.big ? 1.6 : 4, dt); } else { /* Langsam ausholen, schnell zuschlagen, danach braucht die Waffe ihre Zeit: So kann man es lesen */ const v = k.kette ? 1 : k.t < .34 ? .76 : k.t < .56 ? 1.5 : k.t < .80 ? (m.big || k.a === 'slam' ? .50 : k.kn > 0 ? 1.1 : .78) : 1; k.t += dt * v * (a.ph2 ? 1.16 : 1) / (m.dur * (k.unb ? 1.22 : 1) * (k.stampf ? .75 : 1)); }
   if (!k.sig && k.t > .10) { k.sig = 1; const h = a.y + (mensch ? 1.75 : .8) * S, q = a.tip || [a.x, h, a.z]; G.star(q[0], q[1], q[2], k.unb ? [3.6, .35, .2] : [1.5, 1.3, 1.0], k.unb ? .9 : .26, k.unb ? .34 : .16); if (k.unb) { AU.play('warn'); G.flash(q[0], q[1], q[2], [2.6, .3, .15], 7, .35); } }
   a.act = mensch ? k.a : 's0'; a.at = clamp(k.t, 0, 1); if (k.t < .42 && !k.stampf) turn(a, zu, m.big ? 1.6 : 4, dt); a.spd = lerp(a.spd, 0, dt * 8);
-  if (a.rig === 'quad' && k.t > .32 && k.t < .58 && d > .6) { const v = k.leap ? 15 : 5; move(a, Math.sin(a.yaw) * v, Math.cos(a.yaw) * v, dt); } else if (a.k === 'spinne' && k.leap && k.t > .32 && k.t < .58 && d > .6) move(a, Math.sin(a.yaw) * 15, Math.cos(a.yaw) * 15, dt); else if (mensch && !m.magic && !k.stampf && k.t > .22 && k.t < .5 && d > Math.max(.95, m.re * .55)) { const v = m.big ? 3 : 4.2; move(a, Math.sin(a.yaw) * v, Math.cos(a.yaw) * v, dt); }
+  if (a.rig === 'quad' && k.t > .32 && k.t < .58 && d > .6) { const v = k.leap ? 15 : 5; move(a, Math.sin(a.yaw) * v, Math.cos(a.yaw) * v, dt); } else if ((a.k === 'spinne' || mensch) && k.leap && k.t > .32 && k.t < .58 && d > .6) move(a, Math.sin(a.yaw) * 15, Math.cos(a.yaw) * 15, dt); else if (mensch && !m.magic && !k.stampf && k.t > .22 && k.t < .5 && d > Math.max(.95, m.re * .55)) { const v = m.big ? 3 : 4.2; move(a, Math.sin(a.yaw) * v, Math.cos(a.yaw) * v, dt); }
   const hp = m.swing === 'slam' || k.a === 'slam' ? .56 : .5;
   if (k.sp && k.t > .36 && k.t < .86) { k.sT = (k.sT || 0) - dt; if (k.sT <= 0) { k.sT = .09; const x = a.x + Math.sin(a.yaw) * S * .75, y = a.y + S * .72, z = a.z + Math.cos(a.yaw) * S * .75, q = Math.hypot(p.x - x, p.z - z) || 1, v = 15, w = Math.atan2(p.x - x, p.z - z) + rnd(-.13, .13); G.shots.push({ x, y, z, vx: Math.sin(w) * v, vy: (p.y + .9 - y) / q * v, vz: Math.cos(w) * v, k: 'glut', d: m.at * .34, own: a, life: 1.5 }); AU.play('fire', .7); } }
   if (!k.hit && k.t > hp) { k.hit = 1; if (k.sp) { }
@@ -185,7 +185,7 @@ const stossWeg = (a, dt) => { const f = a.fw; if (!f) return; const t = Math.min
 /* Gegner sehen nach vorn, hinter sich hören sie nur, und durch Wände gar nicht. Wer den Helden schon mit einem anderen kämpfen sieht, schaut zu,
    solange man ihm nicht zu nahe kommt. So lässt sich aus jeder Gruppe ein einzelner weglocken. */
 const merkt = (a, leise) => {
-  const p = G.p, m = a.m; let r = m.si * (m.boss ? .85 : .62) * leise * (a.st === 'sleep' ? .35 : 1); if (a.st !== 'alert') { const w = Math.abs(angDiff(a.yaw, Math.atan2(p.x - a.x, p.z - a.z))); r *= w > 2 ? .5 : w > 1.25 ? .75 : 1; } return r;
+  const p = G.p, m = a.m; if (m.blind) return p.spd > 2.6 || p.swing ? 17 : p.spd > .5 ? tal('schl') ? 2.6 : 6 : 1.4; let r = m.si * (m.boss ? .85 : .62) * leise * (a.st === 'sleep' ? .35 : 1); if (a.st !== 'alert') { const w = Math.abs(angDiff(a.yaw, Math.atan2(p.x - a.x, p.z - a.z))); r *= w > 2 ? .5 : w > 1.25 ? .75 : 1; } return r;
 };
 const andrer = a => { if (a.m.boss) return 0; for (const b of RG.L) if (b !== a && b.kd < 15 && !(a.rudel && b.rudel === a.rudel)) return 1; return 0; };
 /* ---------- Kreaturen ---------- */

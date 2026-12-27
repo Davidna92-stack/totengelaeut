@@ -8,7 +8,7 @@ const KLEID = {
   ohne: { paul: 0, cuir: 0, pelz: 0, skirt: 0, belt: 0, rune: 0, ep: 0, schal: 0, gurt: 0, binde: 0, krempel: 0, topM: undefined, armS: undefined },
   look(L) { const a = this.A[L.foto] || {}, o = { ...L, ...this.ohne, boots: hex(a.boots || 0x2c241d), glove: a.glove ? hex(a.glove) : 0, cape: a.um && L.cape ? hex(a.um) : 0, gold: undefined }; return o; },
   /* je Bild höchstens eine Figur neu ankleiden, damit nichts ruckt */
-  tick() { const L = this.Q.shift(); if (L && BODY.has(L)) { const m = BODY.get(L); BODY.delete(L); bodyMesh(L); GLX.frei(m); } }, KEEP: new Set([3, 6, 9, 12, 15, 19, 20, 21, 22, 23]), pf: 'texturen/',
+  tick() { this.vorab(); const L = this.Q.shift(); if (L && BODY.has(L)) { const m = BODY.get(L); BODY.delete(L); bodyMesh(L); GLX.frei(m); } }, KEEP: new Set([3, 6, 9, 12, 15, 19, 20, 21, 22, 23]), pf: 'texturen/',
   /* liefert den Satz, wenn er da ist, sonst null; stößt das Laden an */
   hol(n) {
     let s = this.S.get(n); if (s) { s.t = G.t || 0; return s.da ? s : null; } if (this.warm || GLX.TROCKEN || location.protocol === 'file:' && !window.KLEIDPFAD) return null;
@@ -22,11 +22,14 @@ const KLEID = {
   },
   /* jemand trägt noch die gebaute Kleidung: Satz laden, dann umziehen */
   wunsch(L) { if (this.warm || L.fem || L.trunk || L.bones || L.ghost) return; const s = this.S.get(L.foto); if (!s) this.hol(L.foto); else if (s.da && !this.Q.includes(L)) this.Q.push(L); },
+  /* einmal je Sekunde: wer bald zu sehen ist, wird schon jetzt eingekleidet */
+  vorab() { if ((this.vt = (this.vt || 0) + 1) % 45 || !G.p || !G.actors) return; const p = G.p; for (const a of G.actors) { const L = a.look; if (!L || !L.foto || a.zone !== G.zone || Math.abs(a.x - p.x) > 90 || Math.abs(a.z - p.z) > 90) continue; const m = BODY.get(L); if (!m || !m.kleid) this.wunsch(L); else m.kleid.t = G.t; } },
   /* höchstens sechs Sätze zugleich: der am längsten ungenutzte geht */
   raeum(neu) { const L = [...this.S.values()].filter(s => s.da && s.n !== neu); if (L.length < 6) return; L.sort((a, b) => a.t - b.t); const s = L[0]; if ((G.t || 0) - s.t < 20) return; const gl = GLX.gl; gl.deleteTexture(s.a); gl.deleteTexture(s.b); this.S.delete(s.n); for (const [L2, m] of BODY) if (L2.foto === s.n) { BODY.delete(L2); GLX.frei(m); } },
   /* L: Aussehen, basis: Netzbauer mit dem gebauten Körper; daraus bleiben Kopf, Hände, Füße und Umhang */
   netz(L, s, basis) {
-    const DV = !!basis.dv, M = DV ? bindD : bindH, b = new SB(), v = basis.v, sk = basis.sk, neu = new Int32Array(v.length / 13).fill(-1), dom = i => { let q = 0; for (let k = 1; k < 4; k++) if (sk[i * 8 + 4 + k] > sk[i * 8 + 4 + q]) q = k; return sk[i * 8 + q]; };
+    /* Ungeheuer bringen alles selbst mit, auch Kopf, Hände und Füße (s.voll) */
+    basis = basis || { v: [], sk: [], i: [] }; const DV = !!basis.dv, M = DV ? bindD : bindH, b = new SB(), v = basis.v, sk = basis.sk, neu = new Int32Array(v.length / 13).fill(-1), dom = i => { let q = 0; for (let k = 1; k < 4; k++) if (sk[i * 8 + 4 + k] > sk[i * 8 + 4 + q]) q = k; return sk[i * 8 + q]; };
     const um = i => { if (L.cape) for (let k = 0; k < 4; k++) { const q = sk[i * 8 + k]; if (q > 15 && q < 19) return true; } return false; }; /* Umhang samt der Reihen, die noch an der Brust hängen */
     const gut = i => { const k = dom(i), y = v[i * 13 + 1]; return this.KEEP.has(k) || k > 23 || y > 1.545 || um(i); };
     const setz = i => { if (neu[i] < 0) { neu[i] = b.n++; const u1 = um(i), y = v[i * 13 + 1]; for (let k = 0; k < 13; k++) b.v.push(v[i * 13 + k] + (u1 && k === 2 ? -.030 - .045 * smooth(.95, 1.40, y) : 0)); /* der Umhang fällt über den Rückenpanzer */ for (let k = 0; k < 8; k++) b.sk.push(sk[i * 8 + k]); } return neu[i]; };

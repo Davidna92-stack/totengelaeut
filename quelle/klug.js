@@ -40,7 +40,7 @@ const Klug = {
   suchen(a, x, z, wie) { a.st = 'suche'; a.su = { x, z, t: 0, ph: 0, n: 0, wie }; a.atk = a.sturm = null; a.dran = 0; a.path = null; a.jagd = 0; },
   suche(a, dt) {
     const p = G.p, m = a.m, s = a.su, d = dist2(a, p) - a.r; s.t += dt; a.clock += dt; a.flash = Math.max(0, (a.flash || 0) - dt * 5); a.hitT = Math.max(0, (a.hitT || 0) - dt); if (a.fw) stossWeg(a, dt); if (a.stun > 0) { a.stun -= dt; a.spd *= .8; if (a.rig === 'human') a.act = 'hit'; return boden(a, dt); }
-    const laut = p.spd > 2.6 ? 1 : 0, sieht = merkt(a, laut ? 1.35 : tal('schl') ? .4 : .8); if (p.hp > 0 && G.zone === a.zone && d < Math.max(3, sieht) && sicht(a) && !andrer(a)) { a.su = null; wake(a); this.ruf(a, 'da'); if (m.snd) AU.mon(m.snd, .8); return; }
+    const laut = p.spd > 2.6 ? 1 : 0, sieht = merkt(a, laut ? 1.35 : tal('schl') ? .4 : .8); if (p.hp > 0 && G.zone === a.zone && d < Math.max(a.m.blind ? 1.4 : 3, sieht) && sicht(a) && !andrer(a)) { a.su = null; wake(a); this.ruf(a, 'da'); if (m.snd) AU.mon(m.snd, .8); return; }
     if (laut && d < 9 && G.zone === a.zone && s.ph !== 0 && G.t - (s.h || -9) > 3) { s.h = G.t; s.x = p.x + rnd(-1.5, 1.5); s.z = p.z + rnd(-1.5, 1.5); s.ph = 0; s.t = Math.min(s.t, 9); a.path = null; }
     const eilig = s.wie === 'tot' ? .55 : .8;
     if (s.ph === 0) { goTo(a, s.x, s.z, m.sp * eilig, dt); a.act = a.spd > 2.6 ? a.drawn ? 'frun' : 'run' : a.spd > .3 ? 'walk' : 'idle'; if (Math.hypot(a.x - s.x, a.z - s.z) < (s.wie === 'tot' ? 1.3 : 1.5) || s.t > 9 && !s.n || s.w > 7) { s.ph = 1; s.w = 0; s.y = a.yaw; if (s.wie === 'tot' && !s.n) this.ruf(a, 'tot'); } s.w = (s.w || 0) + dt; }
