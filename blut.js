@@ -71,7 +71,7 @@ const Blut = {
 
 /* ---------- Es bleibt gefährlich ---------- */
 /* Ab Stufe drei wird es ernst: Je nach Art stecken Gegner mehr ein und treffen härter. Sonst wären Gleichstarke nach drei Hieben tot. [Leben, Schlag] bei voller Wirkung ab Stufe acht. */
-const ZAEH = { mensch: [2.15, 1.34], rudel: [1.85, 1.32], stoss: [2.1, 1.5], panzer: [1.75, 1.36], tot: [2.0, 1.34], wand: [1.8, 1.10], fern: [1.75, 1.25], herr: [2.9, 1.2] };
+const ZAEH = { mensch: [2.0, 1.22], rudel: [1.7, 1.18], stoss: [2.1, 1.5], panzer: [1.75, 1.36], tot: [2.0, 1.34], wand: [1.8, 1.10], fern: [1.75, 1.25], herr: [2.9, 1.2] };
 const artM = m => m.boss ? 'herr' : m.magic || m.rig === 'wisp' ? 'fern' : m.big ? 'wand' : STOSS[m.key] ? 'stoss' : m.rig === 'quad' || m.key === 'spinne' ? 'rudel' : m.rig === 'crawl' ? 'panzer' : m.look && m.look.zomb ? 'tot' : 'mensch';
 const haerte = (m, i) => { if (!m || m.peace || m.tame) return 1; const b = MON[m.key]; return 1 + (ZAEH[artM(m)][i] - 1) * smooth(2.5, 8, m.lvl || 3) * (b && b.hp < 45 && !m.boss ? .4 : 1); };
 { const i0 = Content.install; Content.install = () => { i0(); for (const k in MON) MON[k].key = k; }; }
@@ -83,10 +83,5 @@ const deckel = (t, o) => {
 /* Und umgekehrt: Aus voller Gesundheit stirbt man nicht an einem einzigen Schlag, ausser auf »Gnadenlos« */
 const schonung = (t, src) => (G.opt.hart ?? 1) > 1 ? 1e9 : Math.ceil(t.hpMax * (src && src.m && src.m.boss ? .72 : .56));
 
-/* ---------- Die Welt wächst mit ---------- */
-/* Gegner bleiben hinter dem Helden zurück, aber nie weit. Der Abstand wächst langsam, damit man spürt, dass man besser geworden ist. */
-const mitwuchs = (soll, hi, m, id) => { const l = G.p ? G.p.lvl : 1; if (l < 4) return soll; if (m.boss) return Math.max(soll, Math.min(l - 1, hi + 12)); let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return Math.max(soll, Math.min(l - 1 - h % 3 - Math.max(0, (l - hi) / 7 | 0), hi + 18)); };
-G.wachsen = () => { const p = G.p; for (const a of G.actors) { if (!a.mon || a.hp <= 0 || a.st === 'dead' || a.st === 'chase' || a.atk || a.eig || a.helfer || a.nt || a.duel) continue; if (a.zone === G.zone && Math.hypot(a.x - p.x, a.z - p.z) < 34) continue; const b = MON[a.k]; if (!b || b.peace || b.tame || a.zone === 'x') continue; const m = passend(eliteVon(a.k, a.id), a.k, a.id, a.hx, a.hz, a.zone); if (m === a.m || (m.lvl || 0) <= (a.m.lvl || 0)) continue; a.m = m; a.hpMax = a.hp = HPX(m); a.at0 = m.at; a.ar = m.ar; a.kst = kstVon(m.lvl || 4); } };
-{ const x0 = G.xp; let l0 = 0; G.xp = n => { x0(n); if (G.p.lvl !== l0) { l0 = G.p.lvl; G.wachsen(); } }; }
 /* Auch wer kein Ungeheuer ist, lässt sich nicht im Vorbeigehen umwerfen */
-G.wappnen = a => { if (a.gewappnet === G.p.lvl) return; const l = G.lvlOf({ hpMax: a.npc.hp, at0: a.npc.at }), s = Math.max(l, G.p.lvl - 1); a.gewappnet = G.p.lvl; if (s <= l) return; const q = a.hp / a.hpMax; a.hpMax = Math.round(a.npc.hp * Math.pow((s + 3) / (l + 3), 1.25)); a.hp = Math.max(1, Math.round(a.hpMax * q)); a.at0 = Math.round(a.npc.at * (s + 4) / (l + 4)); a.ar = Math.round((a.npc.g ? 30 : 8) * (s + 3) / (l + 3)); };
+G.wappnen = a => { if (a.gewappnet) return; a.gewappnet = 1; const l = G.lvlOf({ hpMax: a.npc.hp, at0: a.npc.at }), r = Stufen.rahmen(a.x, a.z, a.zone), s = r ? Math.max(l, Math.min(r[1], G.p.lvl)) : l; if (s <= l) return; const q = a.hp / a.hpMax; a.hpMax = Math.round(a.npc.hp * Math.pow((s + 3) / (l + 3), 1.25)); a.hp = Math.max(1, Math.round(a.hpMax * q)); a.at0 = Math.round(a.npc.at * (s + 4) / (l + 4)); a.ar = Math.round((a.npc.g ? 30 : 8) * (s + 3) / (l + 3)); };

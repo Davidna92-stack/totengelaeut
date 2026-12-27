@@ -30,19 +30,33 @@ const GEBIET = [
 /* Verliese: [von, bis, Stufe des Herrn] */
 const GRUND = { ahnen: [3, 5, 6], mine: [5, 7, 8], crypt: [7, 9, 10], abbey: [11, 14, 16], wurzel: [8, 10, 11], pfand: [11, 13, 14], schmelze: [12, 14, 15], kanal: [13, 14, 15], ebba: [14, 15, 16], salz: [14, 15, 16], grotte: [14, 16, 17], eis: [13, 15, 17], leucht: [15, 16, 17], kerker: [17, 19, 20] };
 const gebiet = (x, z) => GEBIET.find(g => g[3](x, z)) || GEBIET[GEBIET.length - 1];
-const STARK = { lindwurm: 4, theodoram: 4, mutter: -1.0, nachtzahn: 3 }, FORM = {};
+const FORM = {};
 /* Art auf eine Stufe bringen: Leben, Schlag, Rüstung und Erfahrung wandern mit */
-const aufStufe = (m, k, l, soll) => { if (l === soll) return m; const key = k + '|' + soll + (m.elite ? 'e' : ''); if (FORM[key]) return FORM[key]; const q = (a, b) => Math.pow((soll + a) / (l + a), b); return FORM[key] = { ...m, lvl: soll, hp: Math.max(8, Math.round(m.hp * q(3, m.boss ? .95 : 1.35))), at: Math.max(4, Math.round(m.at * q(4, m.boss ? .85 : 1))), ar: Math.round((m.ar || 0) * q(3, 1)), xp: Math.max(5, Math.round((m.xp || 0) * q(1, 1.3))) }; };
-/* Wer nur deshalb stärker ist, weil der Held es geworden ist, bringt nicht mehr Erfahrung als früher, höchstens ein wenig. Sonst schaukelt es sich hoch. */
-const gewachsen = (u, o) => { const key = u.key + '|w' + u.lvl + '|' + o.lvl + (o.elite ? 'e' : ''); return FORM[key] || (FORM[key] = { ...o, xp: Math.round(u.xp * (1 + Math.min(.5, (o.lvl - u.lvl) * .05))) }); };
-const passend = (m, k, id, x, z, zone) => {
-  if (!m || m.peace || m.tame) return m; const l = G.lvlOf({ m, hpMax: m.hp }); if (m.fest) return aufStufe(m, k, l, Math.max(l, Math.min(l + 9, (G.p ? G.p.lvl : 1) - 2))); let lo, hi;
-  if (zone !== 'world') { const g = GRUND[zone]; if (!g) return m; [lo, hi] = g; if (m.boss) lo = hi = g[2]; }
-  else { const g = gebiet(x, z); lo = g[1]; hi = g[2]; const c = /^([23])\./.exec(id); if (c) { const n = c[1] === '2' ? 3 : 6; if (z < 300) { lo += n - 1; hi += n; } } if (m.boss) lo = hi = hi + (STARK[k] || 2); }
-  if (m.elite) { lo = hi + 1; hi = lo; } { const s = clamp(l, lo, hi), h = mitwuchs(s, hi, m, id); return h > s ? gewachsen(aufStufe(m, k, l, s), aufStufe(m, k, l, h)) : aufStufe(m, k, l, s); }
+const aufStufe = (m, k, l, soll) => { if (l === soll) return m; const key = k + '|' + soll + (m.elite ? 'e' : ''); if (FORM[key]) return FORM[key]; const q = (a, b) => Math.pow((soll + a) / (l + a), b); return FORM[key] = { ...m, lvl: soll, hp: Math.max(8, Math.round(m.hp * q(3, m.boss ? .95 : 1.35))), at: Math.max(4, Math.round(m.at * q(4, m.boss ? .85 : 1))), ar: Math.round((m.ar || 0) * q(3, 1)), xp: Math.max(5, Math.round((m.xp || 0) * q(1, 1.3) * mehrXP(soll))) }; };
+/* Weil niemand zurückkehrt, muss reichen, was da ist: Je weiter draußen, desto mehr Erfahrung gibt ein Gegner. */
+const mehrXP = l => 1 + clamp((l - 7) / 12, 0, 1) * .5;
+/* ---------- Stufen: genau das, was die Karte sagt ---------- */
+/* Niemand wächst mit dem Helden mit. In jedem Gebiet steigt die Stufe mit dem Weg vom Anfang, in gleichen Schritten von der unteren zur oberen Zahl.
+   Anführer und Herren stehen am oberen Rand. Darüber liegt nie einer, auch nicht in späteren Akten, bei Überfällen oder in Verliesen. */
+const Stufen = {
+  T: null, n: -1, W: {},
+  weit: (x, z) => z > LAND2 ? Math.hypot(x, z - 1858) : z > 290 ? 900 + (z - 290) + Math.abs(x) * .12 : Math.hypot(x - P.start[0], z - P.start[1]),
+  /* Alle Standplätze je Gebiet, nach Entfernung geordnet: So bekommt jede Stufe gleich viele Gegner */
+  tafel() { let n = 0; for (const c in SPAWN) n += SPAWN[c].length; if (this.T && this.n === n) return this.T; this.n = n; const T = this.T = new Map(); for (const c in SPAWN) for (const [k, x, z, m] of SPAWN[c]) { const b = MON[k]; if (!b || b.peace || b.tame) continue; const g = gebiet(x, z)[0]; if (!T.has(g)) T.set(g, []); for (let i = 0; i < Math.min(m, 3); i++) T.get(g).push(this.weit(x, z)); } for (const L of T.values()) L.sort((a, b) => a - b); return T; },
+  anteil(g, x, z) { const L = this.tafel().get(g); if (!L || L.length < 2) return .5; const d = this.weit(x, z); let i = 0; while (i < L.length && L[i] < d - .5) i++; return i / L.length; },
+  /* Verliese: Schritte vom Eingang, der tiefste Raum zählt als voll */
+  tief(zone, x, z) { const d = typeof World !== 'undefined' && World.dun && World.dun[zone]; if (!d || !d.enter || !d.map) return .5; let w = this.W[zone]; if (!w) { w = this.W[zone] = { s: new Map(), max: 1 }; const ij = (a, b) => [Math.round((a - d.x) / 4), Math.round(b / 4)], [i0, j0] = ij(d.enter.x, d.enter.z), Q = [[i0, j0, 0]]; w.s.set(i0 + ',' + j0, 0); while (Q.length) { const [i, j, n] = Q.shift(); w.max = Math.max(w.max, n); for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = (d.map[j + q] || '')[i + p]; if (!c || c === '#' || w.s.has((i + p) + ',' + (j + q))) continue; w.s.set((i + p) + ',' + (j + q), n + 1); Q.push([i + p, j + q, n + 1]); } } } const n = w.s.get(Math.round((x - d.x) / 4) + ',' + Math.round(z / 4)); return n === undefined ? .5 : Math.min(.999, n / w.max); },
+  /* [untere, obere Stufe] an diesem Ort, null wo keine Karte gilt */
+  rahmen(x, z, zone = 'world') { if (zone === 'world') { const g = gebiet(x, z); return [g[1], g[2]]; } const g = GRUND[zone]; return g ? [g[0], g[2], g[1]] : null; },
+  /* Stufe für einen gewöhnlichen Gegner an diesem Ort */
+  hier(x, z, zone = 'world') { const r = this.rahmen(x, z, zone); if (!r) return 0; const hi = r[2] || r[1], t = zone === 'world' ? this.anteil(gebiet(x, z)[0], x, z) : this.tief(zone, x, z); return Math.min(hi, r[0] + Math.floor(t * (hi - r[0] + 1))); },
+  soll(m, x, z, zone = 'world') { const r = this.rahmen(x, z, zone); if (!r) return 0; const l = this.hier(x, z, zone); return m.boss ? r[1] : m.elite ? Math.min(r[1], l + 1) : l; },
+  /* Irgendeine gewünschte Stufe auf das zurechtstutzen, was hier erlaubt ist */
+  kappe(l, x, z, zone = 'world') { const r = this.rahmen(x, z, zone); return r ? clamp(l, r[0], r[1]) : l; }
 };
+const passend = (m, k, id, x, z, zone) => { if (!m || m.peace || m.tame) return m; const s = Stufen.soll(m, x, z, zone); return s ? aufStufe(m, k, G.lvlOf({ m, hpMax: m.hp }), s) : m; };
 /* Was weit draußen zu klein wirkt, wird durch etwas ersetzt, das dorthin gehört */
-{ const fern = { wildhund: 'warg', wolf: 'warg', keiler: 'mooshorn', schlammkeiler: 'mooshorn', kobold: 'pirat' }, mittel = { wildhund: 'aschwolf', kobold: 'wegelagerer', keiler: 'mooshorn', schlammkeiler: 'mooshorn', assel: 'dornkriecher' }; for (const c of [1, 2, 3]) for (const s of SPAWN[c] || []) { const g = gebiet(s[1], s[2]); if (g[1] >= 12 && fern[s[0]]) s[0] = fern[s[0]]; else if (g[1] >= 7 && mittel[s[0]]) s[0] = mittel[s[0]]; } }
+{ const fern = { wildhund: 'warg', wolf: 'warg', keiler: 'mooshorn', schlammkeiler: 'mooshorn', kobold: 'pirat' }, mittel = { wildhund: 'aschwolf', kobold: 'wegelagerer', keiler: 'mooshorn', schlammkeiler: 'mooshorn', assel: 'dornkriecher' }, klein = { wolf: 'wildhund', schlammkeiler: 'keiler', mooshorn: 'keiler', grabwache: 'kobold', luchs: 'wildhund', warg: 'wildhund' }; for (const c of [1, 2, 3]) for (const s of SPAWN[c] || []) { const g = gebiet(s[1], s[2]); if (g[1] >= 12 && fern[s[0]]) s[0] = fern[s[0]]; else if (g[1] >= 7 && mittel[s[0]]) s[0] = mittel[s[0]]; else if (g[2] <= 2 && klein[s[0]]) s[0] = klein[s[0]]; } }
 /* Nichts zu Beginn: alles liegt irgendwo */
 PICK.push(['altbogen', -118.5, 96], ['pfeil', -119.6, 97], ['heil', -160, 150]);
 

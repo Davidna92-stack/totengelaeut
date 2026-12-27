@@ -36,7 +36,7 @@ const STOSS = { keiler: 1, mutter: 1, schlammkeiler: 1, rostzahn: 1, mooshorn: 1
 const kart = a => { const m = a.m; return m.kart || (m.kart = a.npc ? 'mensch' : m.magic || a.rig === 'wisp' ? 'fern' : m.big ? 'wand' : STOSS[a.k] ? 'stoss' : a.rig === 'quad' || a.k === 'spinne' ? 'rudel' : a.rig === 'crawl' ? 'panzer' : a.look && a.look.zomb ? 'tot' : 'mensch'); };
 /* Wartender Abstand, von Mitte zu Mitte */
 const platz = a => { const k = kart(a); return (k === 'fern' ? PLATZ.fern : Math.max(PLATZ[k], (a.m.re || 2) + (k === 'tot' ? .5 : .8))) + a.r + (a.reihe || 0) * 1.4; };
-const marken = n => Math.max(1, Math.min([1, 2, 3][G.opt.hart ?? 1] + (n > 6 ? 1 : 0), G.p.lvl < 3 ? 1 : 9));
+const marken = n => Math.max(1, Math.min([1, n < 4 ? 1 : 2, 3][G.opt.hart ?? 1] + (n > 6 ? 1 : 0), G.p.lvl < 3 ? 1 : 9));
 const freiSicht = (x0, y0, z0, x1, y1, z1) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .9); for (let i = 1; i < n; i++) { const k = i / n; if (World.inside(lerp(x0, x1, k), lerp(y0, y1, k) + .8, lerp(z0, z1, k))) return 0; } return 1; };
 const sicht = a => { if (G.t < (a.siT || 0) && G.t > (a.siT || 0) - 1) return a.si; const p = meint(a); a.siT = G.t + .28; return a.si = freiSicht(a.x, a.y, a.z, p.x, p.y, p.z); };
 
@@ -53,7 +53,7 @@ function reigen(dt) {
   const n = L.length; if (!n) return; RG.t -= dt; RG.ruf -= dt;
   if (RG.t <= 0) { const nah = an < marken(n), weit = fern < (G.opt.hart === 2 ? 2 : 1); if (nah || weit) { let b = null, bs = 1e9; for (const a of L) { if (imZug(a) || a.stun > 0 || a.rueck > 0 || a.guard > 0 || a.trink > 0 || (a.cd || 0) > 0 || !(kart(a) === 'fern' ? weit : nah)) continue;
       const h = Math.abs(angDiff(p.yaw, a.kb)), s = a.kd * .8 + (h > 2 ? 1.6 : 0) - Math.min(7, G.t - (a.lz || -9)) * .4 + rnd(.9) - (a.m.boss ? 3 : 0); if (s < bs) { bs = s; b = a; } }
-    if (b) { b.dran = 4; b.lz = G.t; RG.t = rnd(.42, 1) * [1.7, 1, .7][G.opt.hart ?? 1] * (p.lvl < 3 ? 1.8 : p.lvl < 5 ? 1.3 : 1); } } }
+    if (b) { b.dran = 4; b.lz = G.t; RG.t = rnd(.42, 1) * [1.7, 1, .7][G.opt.hart ?? 1] * (p.lvl < 3 ? 1.8 : p.lvl < 5 ? 1.3 : 1) * (n > 1 ? 1.7 : 1); } } }
   // Plätze rund um den Helden: Wer wartet, macht dem anderen Platz
   const lk = n > 1 ? Math.min(1.2, TAU / n * .9) : 0, k = Math.min(1, dt * 3.5);
   for (let i = 0; i < n; i++) { const a = L[i], fa = imZug(a); a.reihe = n > 5 && i % 2 ? 1 : 0; if (!fa) { a.str = a.str || (Math.random() < .5 ? 1 : -1); a.kw += a.str * KREIS[kart(a)] * dt; if (Math.random() < dt * .2) a.str = -a.str; }
@@ -169,7 +169,7 @@ function flehen(a, dt, d) {
   if (d > 30) { G.gone[a.id] = a.k; G.actors = G.actors.filter(b => b !== a); }
 }
 G.verschonen = a => {
-  if (a.st !== 'gnade' || a.frei) return; const m = a.m, n = Math.round((m.gold || 14) * rnd(1.4, 2.2)); a.falsch = 0; a.frei = 9; G.gone[a.id] = a.k; G.kills[a.tag] = (G.kills[a.tag] || 0) + 1; const d = G.lvlOf(a) - G.p.lvl; G.gold(n); G.xp(Math.max(1, Math.round((m.xp || 0) * (d <= -8 ? .25 : d <= -5 ? .5 : 1.2)))); G.flag.milde = (G.flag.milde || 0) + 1; RG.ruf = 0; rufe(a, 'dank', 2);
+  if (a.st !== 'gnade' || a.frei) return; const m = a.m, n = Math.round((m.gold || 14) * rnd(.7, 1.1)); a.falsch = 0; a.frei = 9; G.gone[a.id] = a.k; G.kills[a.tag] = (G.kills[a.tag] || 0) + 1; const d = G.lvlOf(a) - G.p.lvl; G.gold(n); G.xp(Math.max(1, Math.round((m.xp || 0) * (d <= -8 ? .08 : d <= -6 ? .2 : d <= -4 ? .5 : 1.2)))); G.flag.milde = (G.flag.milde || 0) + 1; RG.ruf = 0; rufe(a, 'dank', 2);
 };
 /* Tote ohne Herrn setzen sich gelegentlich wieder zusammen. Ein schwerer Schlag, Feuer oder ein Tritt nach dem Liegenden macht Schluss damit. */
 function wiederAuf(t, src, o) {
@@ -181,6 +181,13 @@ const boden = (a, dt) => { const g = World.ground(a.x, a.z, a.y); a.y = lerp(a.y
 /* Rückstoß: [vx, vz, Dauer] klingt gleichmäßig aus */
 const stossWeg = (a, dt) => { const f = a.fw; if (!f) return; const t = Math.min(dt, f[2]), k = clamp(f[2] / .25, .2, 1); move(a, f[0] * k, f[1] * k, t); f[2] -= dt; if (f[2] <= 0) a.fw = null; };
 
+/* ---------- Wahrnehmung ---------- */
+/* Gegner sehen nach vorn, hinter sich hören sie nur, und durch Wände gar nicht. Wer den Helden schon mit einem anderen kämpfen sieht, schaut zu,
+   solange man ihm nicht zu nahe kommt. So lässt sich aus jeder Gruppe ein einzelner weglocken. */
+const merkt = (a, leise) => {
+  const p = G.p, m = a.m; let r = m.si * (m.boss ? .85 : .62) * leise * (a.st === 'sleep' ? .35 : 1); if (a.st !== 'alert') { const w = Math.abs(angDiff(a.yaw, Math.atan2(p.x - a.x, p.z - a.z))); r *= w > 2 ? .5 : w > 1.25 ? .75 : 1; } return r;
+};
+const andrer = a => { if (a.m.boss) return 0; for (const b of RG.L) if (b !== a && b.kd < 15 && !(a.rudel && b.rudel === a.rudel)) return 1; return 0; };
 /* ---------- Kreaturen ---------- */
 function mon(a, dt) {
   if (a.helfer) return helfer(a, dt); const p = G.p, m = a.m, d = dist2(a, p) - a.r; a.clock += dt; a.flash = Math.max(0, (a.flash || 0) - dt * 5); a.hitT = Math.max(0, (a.hitT || 0) - dt);
@@ -189,23 +196,23 @@ function mon(a, dt) {
   if (a.frozen > 0) { a.frozen -= dt; a.clock -= dt; if (Math.random() < .3) G.part({ x: a.x + rnd(-.5, .5), y: a.y + rnd(1.5), z: a.z + rnd(-.5, .5), vx: 0, vy: .2, vz: 0, s: .08, r: .5, g: .9, b: 1.4, life: .5 }); }
   a.pz = Math.max(0, (a.pz || 0) - dt * 9); a.open = Math.max(0, (a.open || 0) - dt); a.guard = Math.max(0, (a.guard || 0) - dt);
   if (a.stun > 0) { a.stun -= dt; a.spd *= .8; a.sturm = null; if (a.rig === 'human' && !a.frozen) a.act = a.open > 0 ? 'stagger' : 'hit'; else if (a.rig === 'quad') a.act = 'idle'; return boden(a, dt); } if (m.peace) return tame(a, dt, d);
-  const night = G.time > 21 || G.time < 5.5, pd = p.hp > 0 && G.zone === a.zone ? d : 999, quiet = p.spd < 2.2 ? tal('schl') ? .3 : .6 : 1, zomb = m.look.zomb; let sight = m.si * quiet * (a.st === 'sleep' ? .35 : 1);
+  const night = G.time > 21 || G.time < 5.5, pd = p.hp > 0 && G.zone === a.zone ? d : 999, quiet = p.spd < 2.2 ? tal('schl') ? .3 : .6 : 1, zomb = m.look.zomb, voll = m.si * (m.boss ? .85 : .62) * quiet, nah = Math.max(2.6, voll * .55), sieht = merkt(a, quiet), zu = pd < 40 && andrer(a);
   if (a.st === 'idle' || a.st === 'sleep') {
     a.wait -= dt; a.drawn = a.weapon && !m.hum ? 1 : 0; const sl = night && !m.dead && a.zone === 'world' && !m.pack;
     if (sl) { a.st = 'sleep'; a.spd = 0; a.act = m.rig === 'human' ? 'ground' : 'sleep'; }
     else { if (a.st === 'sleep') a.st = 'idle'; if (a.wait > 0) { a.spd = lerp(a.spd, 0, dt * 6); a.act = m.rig === 'quad' && a.eat ? 'eat' : zomb ? 'zidle' : 'idle'; } else { if (!a.go) { const r = rnd(TAU), q = rnd(2, m.boss ? 4 : 7); a.go = [a.hx + Math.cos(r) * q, a.hz + Math.sin(r) * q]; a.gt = 6; } a.gt -= dt; goTo(a, a.go[0], a.go[1], 1.2, dt); a.act = zomb ? 'zomb' : 'walk'; if (Math.hypot(a.x - a.go[0], a.z - a.go[1]) < .8 || a.gt < 0) { a.go = null; a.wait = rnd(2, 7); a.eat = Math.random() < .5; } } }
-    if (pd < sight && Math.abs(p.y - a.y) < 9) { a.st = 'alert'; a.al = 0; AU.mon(m.snd, .5); }
+    if (pd < (zu ? Math.min(sieht, 4.2) : sieht) && Math.abs(p.y - a.y) < 9 && (pd < 2.5 || sicht(a))) { a.st = 'alert'; a.al = 0; AU.mon(m.snd, .5); }
   }
   else if (a.st === 'alert') { // Drohen: Wer jetzt zurückweicht, wird in Ruhe gelassen
     a.al += dt; a.spd *= .8; turn(a, Math.atan2(p.x - a.x, p.z - a.z), 5, dt); a.drawn = a.weapon ? 1 : 0; a.act = zomb ? 'zidle' : m.rig === 'human' && a.weapon ? 'fight' : m.rig === 'quad' ? 'droh' : 'idle'; if (m.rig === 'quad' && a.al > 1.1 && !a.kn2) { a.kn2 = 1; AU.mon(m.snd, .8); }
-    if (m.hum && a.al > .2 && !a.warn) { a.warn = 1; G.say(a, a.k === 'jorg' ? 'Brandt schickt Botenjungen? Dann bring ihr das zurück.' : pick(['Halt! Das ist unser Weg.', 'Falsches Lager, Bürschchen.', 'Noch ein Schritt, und du bleibst hier.'])); } if (pd < m.si * .55 || a.al > (m.rig === 'quad' ? 3 : 2.4) && pd < m.si) { a.kn2 = 0; wake(a); AU.mon(m.snd, .8); } else if (pd > m.si * 1.2) { a.kn2 = 0; a.st = 'idle'; }
+    if (m.hum && a.al > .2 && !a.warn) { a.warn = 1; G.say(a, a.k === 'jorg' ? 'Brandt schickt Botenjungen? Dann bring ihr das zurück.' : pick(['Halt! Das ist unser Weg.', 'Falsches Lager, Bürschchen.', 'Noch ein Schritt, und du bleibst hier.'])); } if (zu) a.al = Math.min(a.al, 1.6); if (zu ? pd < Math.min(nah, 3.4) : pd < nah || a.al > (m.rig === 'quad' ? 3.2 : 2.6) && pd < voll * 1.1) { a.kn2 = 0; wake(a); AU.mon(m.snd, .8); } else if (pd > voll * 1.35 + (zu ? 3 : 0)) { a.kn2 = 0; a.st = 'idle'; a.wait = rnd(1, 3); }
   }
   else if (a.st === 'chase') {
     if (m.boss && !a.ph2 && a.hp < a.hpMax * .5 && a.hp > 0) { a.sturm = null; G.phase2(a); return; }
     if (m.speit && !a.atk && d > 6 && d < 22 && (a.cd || 0) <= 0 && Math.random() < dt * 1.3) { a.atk = { t: 0, a: 's0', hit: 0, sp: 1, unb: 1 }; AU.mon(m.snd, 1); return; }
-    const hd = Math.hypot(a.x - a.hx, a.z - a.hz); if (pd > 38 || (hd > 55 && !m.boss) || p.hp <= 0) { a.st = 'back'; a.path = null; a.atk = a.sturm = null; a.dran = 0; return; }
+    const hd = Math.hypot(a.x - a.hx, a.z - a.hz); a.jagd = pd > (kart(a) === 'fern' ? Math.max(11, m.re + 3) : 11) ? (a.jagd || 0) + dt : 0; if (pd > 38 || (hd > 48 && !m.boss) || a.jagd > (m.boss ? 14 : 8) && !a.weg1 && !a.nt || p.hp <= 0) { a.jagd = 0; a.st = 'back'; a.path = null; a.atk = a.sturm = null; a.dran = 0; return; }
     { const z = meint(a); ringen(a, dt, z === p ? d : dist2(a, z) - a.r); }
-  } else if (a.st === 'back') { goTo(a, a.hx, a.hz, m.sp * .6, dt); a.act = 'walk'; a.hp = Math.min(a.hpMax, a.hp + dt * a.hpMax * .08); if (Math.hypot(a.x - a.hx, a.z - a.hz) < 2) { a.st = 'idle'; a.path = null; a.warn = 0; } else if (pd < m.si * .5) a.st = 'chase'; }
+  } else if (a.st === 'back') { goTo(a, a.hx, a.hz, m.sp * .6, dt); a.act = 'walk'; a.hp = Math.min(a.hpMax, a.hp + dt * a.hpMax * .08); if (Math.hypot(a.x - a.hx, a.z - a.hz) < 2) { a.st = 'idle'; a.path = null; a.warn = 0; } else if (pd < nah * .8 && !zu && sicht(a)) wake(a); }
   a.ph += a.spd * dt * (m.rig === 'quad' ? 2.5 / (m.look.scale || 1) : 1.8 / Math.sqrt(m.look.scale || 1)); boden(a, dt); if (m.rig === 'wisp' && G.t % .1 < dt) G.part({ x: a.x, y: a.y + 1.3, z: a.z, vx: rnd(-.3, .3), vy: rnd(-.2, .4), vz: rnd(-.3, .3), s: .3, r: .18, g: .5, b: .42, life: .8 });
 }
 
@@ -230,7 +237,6 @@ const folge = kn => kn < 20 ? 2 : kn < 30 ? 3 : kn < 45 ? 4 : kn < 60 ? 5 : kn <
 const FOLGT = [[20, 'drei Hiebe hintereinander'], [30, 'vier Hiebe, der letzte bricht jede Deckung'], [45, 'fünf Hiebe'], [60, 'sechs Hiebe, darin ein Drehhieb'], [75, 'sieben Hiebe'], [90, 'acht Hiebe, der letzte ist ein Sprunghieb']];
 function startSwing(i, n, heavy, good) {
   const p = G.p, w = p.eq.w && IT[p.eq.w], two = w && w.two, L = CHAIN(w); if (G.opt.al !== 0) hiebziel(); const f0 = G.focus; let ri = heavy ? '' : richtung();
-  if (Math.hypot(G.inp.mx, G.inp.mz) > .5 && (!f0 || dist2(f0, p) > 1.2 && ri !== 'v')) { const y = moveYaw(); let b = null, bs = .62; for (const a of G.nah) if (a !== p && a !== f0 && a.foe && a.hp > 0 && a.zone === G.zone && a.act !== 'knock' && dist2(a, p) < 4.8) { const q = Math.abs(angDiff(y, Math.atan2(a.x - p.x, a.z - p.z))); if (q < bs) { bs = q; b = a; } } if (b) { G.focus = b; if (ri) ri = 'v'; } } // steht dort ein anderer Gegner, gilt der Hieb ihm
   const foes = heavy ? G.nah.filter(a => a.foe && a.hp > 0 && a.zone === G.zone && dist2(a, p) < 4).length : 0, lauf = !heavy && !n && w && p.spd > 4.3 && (!ri || ri === 'v') ? 1 : 0;
   const kn = two ? p.zwei : p.mel, fin = !heavy && w && kn >= 30 && n === folge(kn) - 1 ? 1 : 0, dreh = !heavy && !fin && w && kn >= 60 && n === 3 ? 1 : 0; if (fin || dreh) ri = '';
   const nm = heavy ? (!w ? 'punch' : foes > 1 || (n > 1 && !two) ? 'h1' : 'h0') : fin ? kn >= 90 ? 'h0' : kn >= 60 ? 'h1' : two ? 't2' : 's2' : dreh ? 'h1' : !w ? L[i % 2] : lauf ? two ? 't2' : 's2' : ri === 'l' ? two ? 't0' : 's0' : ri === 'r' || ri === 'z' ? two ? 't1' : 's1' : ri === 'v' ? two ? 't2' : i % 2 ? 's2' : 's3' : L[i % L.length];
