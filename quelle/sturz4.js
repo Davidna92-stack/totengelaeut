@@ -1,0 +1,46 @@
+'use strict';
+/* Sturz der Vierbeiner: Auch Wölfe, Keiler und Bären fallen als Körper. Neunzehn Punkte, die Beine knicken ein, der Kopf schlägt auf, am Hang rutschen sie hinunter. Danach liegen sie still und kosten nichts mehr.
+   Punkte: 0 Hüfte, 1 Brust, 2 Kopf, 3 Nase, 4 Schwanz, 5/6 Hüftgelenke l/r, 7/8 Schultern l/r, 9/10 Knie hinten, 11/12 Knie vorn, 13/14 Fersen hinten, 15/16 Handgelenke vorn, 17 Kruppe, 18 Widerrist. Lädt nach actors.js und sturz.js. */
+const Sturz4 = {
+  MAS: [1.2, 1.4, .8, .4, .2, .7, .7, .8, .8, .35, .35, .35, .35, .2, .2, .2, .2, .7, .8],
+  FEST: [[0, 1], [5, 6], [7, 8], [0, 5], [0, 6], [1, 7], [1, 8], [5, 7], [6, 8], [5, 8], [6, 7], [0, 17], [1, 18], [17, 18], [5, 17], [6, 17], [7, 18], [8, 18], [17, 1], [18, 0], [1, 2], [2, 3], [5, 9], [9, 13], [6, 10], [10, 14], [7, 11], [11, 15], [8, 12], [12, 16]],
+  WEICH: [[0, 2, .10], [18, 2, .16], [1, 3, .10], [0, 4, .5], [17, 4, .10], [5, 13, .10], [6, 14, .10], [7, 15, .10], [8, 16, .10]], MIND: [[9, 10, .16], [11, 12, .16], [13, 14, .10], [15, 16, .10], [13, 0, .24], [14, 0, .24], [15, 1, .22], [16, 1, .22], [2, 11, .16], [2, 12, .16], [3, 7, .20], [3, 8, .20]],
+  los(a, M, S, mesh) {
+    const T = mesh.S, B = mesh.B, br = Math.max(.07, T.fx * 1.35), sn = Math.max(.10, (T.hd ? T.hd[2] : .2) + .06), o = org, q = [o(M[0]), o(M[2]), o(M[4]), A.pt(M[4], 0, -.03, sn), A.pt(M[20], 0, 0, -.12), o(M[12]), o(M[15]), o(M[6]), o(M[9]), o(M[13]), o(M[16]), o(M[7]), o(M[10]), o(M[14]), o(M[17]), o(M[8]), o(M[11]), A.pt(M[0], 0, br * 1.1, 0), A.pt(M[2], 0, br * 1.2, 0)], n = q.length, X = new Float32Array(n * 3), V = new Float32Array(n * 3), h = 1 / 90; q.forEach((v, i) => X.set(v, i * 3));
+    const s = a.sto || [-Math.sin(a.yaw), -Math.cos(a.yaw), 1.2], k = s[2] / Math.pow(S, .8) * .8, seite = Math.sign(s[0] * Math.cos(a.yaw) - s[1] * Math.sin(a.yaw)) || (Math.random() < .5 ? 1 : -1), rx = Math.cos(a.yaw), rz = -Math.sin(a.yaw), y0 = X[1]; /* die Beine geben nach, der Rücken kippt in Stoßrichtung weg */
+    for (let i = 0; i < n; i++) { const p = i * 3, hoch = clamp((X[p + 1] - a.y) / Math.max(.2, y0 - a.y), 0, 1.6), kip = (hoch - .45) * 1.9 * seite * (.7 + k * .2); V[p] = X[p] - ((a.vx || 0) * .75 + s[0] * k * hoch * .8 + rx * kip + rnd(-.12, .12)) * h; V[p + 1] = X[p + 1] - (k > 2.4 ? .7 * hoch : 0) * h; V[p + 2] = X[p + 2] - ((a.vz || 0) * .75 + s[1] * k * hoch * .8 + rz * kip + rnd(-.12, .12)) * h; }
+    const L = ([i, j]) => Math.hypot(X[i * 3] - X[j * 3], X[i * 3 + 1] - X[j * 3 + 1], X[i * 3 + 2] - X[j * 3 + 2]), R = [br * .95, br, br * .72, .05, .03, br * .5, br * .5, br * .5, br * .5, .05, .05, .05, .05, .045, .045, .045, .045, br * .35, br * .35]; a.rd = { v: 1, X, V, S, n, t: 0, u: 0, ruhe: 0, still: 0, z: 0, fx: this.FEST.map(L), wx: this.WEICH.map(L), R, bod: new Float32Array(n).fill(a.y), br };
+  },
+  schritt(a, r) {
+    const { X, V, S, n, R } = r, h2 = -8.8 / 8100, m = this.MAS, w = a.zone === 'world', neu = r.z++ % 3 === 0, ton = Math.max(0, 1 - r.t / .5); let max = 0;
+    for (let i = 0; i < n; i++) { const o = i * 3; if (neu) r.bod[i] = w ? clamp(World.ground(X[o], X[o + 2], X[o + 1] + .3), a.y - 2.6, a.y + .7) : a.y; for (let k = 0; k < 3; k++) { const x = X[o + k], v = clamp((x - V[o + k]) * .994, -.085, .085); V[o + k] = x; X[o + k] = x + v + (k === 1 ? h2 : 0); const s = Math.abs(v); if (s > max) max = s; } }
+    const zug = (i, j, l, k) => { const p = i * 3, q = j * 3, dx = X[q] - X[p], dy = X[q + 1] - X[p + 1], dz = X[q + 2] - X[p + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5, f = (d - l) / d * k, a1 = m[j] / (m[i] + m[j]), a2 = 1 - a1; X[p] += dx * f * a1; X[p + 1] += dy * f * a1; X[p + 2] += dz * f * a1; X[q] -= dx * f * a2; X[q + 1] -= dy * f * a2; X[q + 2] -= dz * f * a2; };
+    for (let z = 0; z < 7; z++) {
+      for (let c = 0; c < this.FEST.length; c++) zug(this.FEST[c][0], this.FEST[c][1], r.fx[c], 1); for (let c = 0; c < this.WEICH.length; c++) zug(this.WEICH[c][0], this.WEICH[c][1], r.wx[c], this.WEICH[c][2] * (c < 5 ? .5 + ton * .5 : ton));
+      for (const [i, j, l] of this.MIND) { const p = i * 3, q = j * 3, dx = X[q] - X[p], dy = X[q + 1] - X[p + 1], dz = X[q + 2] - X[p + 2]; if (dx * dx + dy * dy + dz * dz < l * l * S * S) zug(i, j, l * S, .7); }
+      if (z & 1) this.gelenk(X, r);
+      for (let i = 0; i < n; i++) { const o = i * 3, g = r.bod[i] + R[i] * S; if (X[o + 1] < g) { V[o + 1] += (g - X[o + 1]) * .92; X[o + 1] = g; if (z === 6) { const f = i < 2 ? .66 : .5; V[o] = X[o] - (X[o] - V[o]) * f; V[o + 2] = X[o + 2] - (X[o + 2] - V[o + 2]) * f; V[o + 1] = X[o + 1]; } } }
+    }
+    if (neu && typeof begehbar === 'function' && !begehbar(a.zone, X[0], X[2]) && begehbar(a.zone, a.x, a.z)) for (let i = 0; i < n; i++) { const o = i * 3; V[o] = X[o] + (X[o] - V[o]) * .3; V[o + 2] = X[o + 2] + (X[o + 2] - V[o + 2]) * .3; } return max * 90;
+  },
+  /* Beine sind Scharniere: Sie spreizen nur wenig zur Seite, hinten knicken sie nach vorn, vorn nach hinten */
+  gelenk(X, r) {
+    let zx = X[3] - X[0], zy = X[4] - X[1], zz = X[5] - X[2], l = Math.hypot(zx, zy, zz) || 1e-5; zx /= l; zy /= l; zz /= l;
+    for (let i = 0; i < 4; i++) {
+      const vorn = i < 2, sd = i % 2, h = (vorn ? 7 + sd : 5 + sd) * 3, k = (vorn ? 11 + sd : 9 + sd) * 3, f = (vorn ? 15 + sd : 13 + sd) * 3, e = vorn ? 21 : 15, g = vorn ? 24 : 18, vz = sd ? -1 : 1; let ax = X[e] - X[g], ay = X[e + 1] - X[g + 1], az = X[e + 2] - X[g + 2]; const la = Math.hypot(ax, ay, az) || 1e-5; ax /= la; ay /= la; az /= la;
+      for (const [o, u, in_, aus] of [[h, k, -.22, .40], [k, f, -.28, .28]]) { const dx = X[u] - X[o], dy = X[u + 1] - X[o + 1], dz = X[u + 2] - X[o + 2], L = Math.hypot(dx, dy, dz) || 1e-5, q = (dx * ax + dy * ay + dz * az) * vz / L, z = q > aus ? q - aus : q < in_ ? q - in_ : 0; if (z) { const w = z * L * vz * .5; X[u] -= ax * w; X[u + 1] -= ay * w; X[u + 2] -= az * w; X[o] += ax * w * .25; X[o + 1] += ay * w * .25; X[o + 2] += az * w * .25; } }
+      const mx = (X[h] + X[f]) / 2, my = (X[h + 1] + X[f + 1]) / 2, mz = (X[h + 2] + X[f + 2]) / 2, b = ((X[k] - mx) * zx + (X[k + 1] - my) * zy + (X[k + 2] - mz) * zz) * (vorn ? -1 : 1), so = .02 * r.S; if (b < so) { const w = (so - b) * .45 * (vorn ? -1 : 1); X[k] += zx * w; X[k + 1] += zy * w; X[k + 2] += zz * w; X[f] -= zx * w * .5; X[f + 1] -= zy * w * .5; X[f + 2] -= zz * w * .5; }
+    }
+  },
+  setzen(a, M, dt, S, mesh) {
+    const r = a.rd, X = r.X; if (r.still) return; r.t += dt; r.u = Math.min(r.u + dt, .06); const h = 1 / 90; let v = 1; while (r.u >= h) { r.u -= h; v = this.schritt(a, r); } if (v < .10) r.ruhe += dt; else r.ruhe = 0; if (r.t > .9 && r.ruhe > .25 || r.t > 4.5) r.still = 1; if (begehbar(a.zone, X[0], X[2]) || a.zone !== 'world') { a.x = X[0]; a.z = X[2]; }
+    if (!r.auf && X[1] - r.bod[0] < r.br * 1.4 * S) { r.auf = 1; if (r.t > .1) KLANG.ort(KLANG.echt ? 'schlag' : 'stoss', a, clamp(.3 + S * .16, .3, .9), { r: clamp(1 / Math.sqrt(S), .5, 1.1) }); if (a.zone === 'world') G.puff(a.x, a.y + .1, a.z, 5, [.16, .13, .09], .8 * S, { o: .3, s: .2, ds: .7 }); }
+    const P = i => v3(X[i * 3], X[i * 3 + 1], X[i * 3 + 2]), B = mesh.B, z = sub(P(1), P(0)), rahm = (m, x, o) => { const Z = nrm(z), d = dt3(x, Z), X1 = nrm(sub(x, v3(Z[0] * d, Z[1] * d, Z[2] * d))), Y = crs(Z, X1); for (let k = 0; k < 3; k++) { m[k] = X1[k] * S; m[3 + k] = Y[k] * S; m[6 + k] = Z[k] * S; m[9 + k] = o[k]; } };
+    const x0 = sub(P(5), P(6)), x1 = sub(P(7), P(8)); rahm(M[0], x0, P(0)); rahm(M[2], x1, P(1)); rahm(M[1], add(x0, x1), v3((X[0] + X[3]) / 2, (X[1] + X[4]) / 2, (X[2] + X[5]) / 2));
+    /* Achsen einer Matrix so drehen, dass die Richtung von nach zu zeigt */
+    const dreh = (m, von, zu) => { const u = nrm(von), w = nrm(zu), c = clamp(dt3(u, w), -1, 1), ax = crs(u, w), s = Math.hypot(ax[0], ax[1], ax[2]); if (s < 1e-4) return; const k = v3(ax[0] / s, ax[1] / s, ax[2] / s), t = 1 - c; for (let q = 0; q < 9; q += 3) { const a0 = m[q], a1 = m[q + 1], a2 = m[q + 2], d = (k[0] * a0 + k[1] * a1 + k[2] * a2) * t; m[q] = a0 * c + (k[1] * a2 - k[2] * a1) * s + k[0] * d; m[q + 1] = a1 * c + (k[2] * a0 - k[0] * a2) * s + k[1] * d; m[q + 2] = a2 * c + (k[0] * a1 - k[1] * a0) * s + k[2] * d; } };
+    const rel = (n, p) => A.tr(A.copy(M[n], M[p]), B[n][9] - B[p][9], B[n][10] - B[p][10], B[n][11] - B[p][11]), o = m => v3(m[9], m[10], m[11]); rel(3, 2); { const n3 = o(M[3]), r4 = sub(A.pt(M[3], 0, B[4][10] - B[3][10], B[4][11] - B[3][11]), n3); dreh(M[3], r4, sub(P(2), n3)); } rel(4, 3); dreh(M[4], v3(M[4][6], M[4][7], M[4][8]), sub(P(3), o(M[4]))); rel(5, 4); A.rx(M[5], .30);
+    for (let i = 0; i < 4; i++) { const vorn = i < 2, sd = i % 2, t = 6 + i * 3, hu = P(vorn ? 7 + sd : 5 + sd), kn = P(vorn ? 11 + sd : 9 + sd), fe = P(vorn ? 15 + sd : 13 + sd), xx = vorn ? x1 : x0; const kn2 = (m, oben, unten) => { const y = nrm(sub(oben, unten)), d = dt3(xx, y), X1 = nrm(sub(xx, v3(y[0] * d, y[1] * d, y[2] * d))), Z = crs(X1, y); for (let k = 0; k < 3; k++) { m[k] = X1[k] * S; m[3 + k] = y[k] * S; m[6 + k] = Z[k] * S; m[9 + k] = oben[k]; } }; kn2(M[t], hu, kn); kn2(M[t + 1], kn, fe); A.copy(M[t + 2], M[t + 1]); M[t + 2][9] = fe[0]; M[t + 2][10] = fe[1]; M[t + 2][11] = fe[2]; A.rx(M[t + 2], vorn ? .35 : .55); }
+    rel(18, 0); dreh(M[18], v3(-M[18][6], -M[18][7], -M[18][8]), sub(P(4), o(M[18]))); rel(19, 18); rel(20, 19);
+  },
+};

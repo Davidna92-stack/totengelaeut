@@ -1,6 +1,8 @@
 'use strict';
 /* Rüstungen nach Bildern: Netz und Farben kommen aus Vorder- und Rückansicht einer gezeichneten Figur (bau/ruestung). Kopf, Hände und Füße bleiben die des Trägers.
    Ein Satz wird erst geladen, wenn ihn jemand in der Nähe trägt. Bis dahin sieht man die gebaute Kleidung. Lädt nach actors.js, david.js und netz.js. */
+/* Hände und Hals an das Gesicht angleichen: Helligkeit ganz, Farbstich nur zu einem Teil */
+const hauton = (a, b) => { const l = q => q[0] * .3 + q[1] * .55 + q[2] * .15, v = clamp(l(a) / l(b), .62, 1.45); return a.map((c, i) => v * Math.pow(clamp(c / b[i] / v, .7, 1.4), .45)); };
 const KLEID = {
   Q: [], S: new Map(), nr: 1, warm: 0,
   /* was vom gebauten Körper bei jedem Satz anders ist: Stiefel, Handschuhe, Umhang. ohne: Teile, die der Satz schon mitbringt */
@@ -8,25 +10,54 @@ const KLEID = {
   ohne: { paul: 0, cuir: 0, pelz: 0, skirt: 0, belt: 0, rune: 0, ep: 0, schal: 0, gurt: 0, binde: 0, krempel: 0, topM: undefined, armS: undefined },
   look(L) { const a = this.A[L.foto] || {}, o = { ...L, ...this.ohne, boots: hex(a.boots || 0x2c241d), glove: a.glove ? hex(a.glove) : 0, cape: a.um && L.cape ? hex(a.um) : 0, gold: undefined }; return o; },
   /* je Bild höchstens eine Figur neu ankleiden, damit nichts ruckt */
-  tick() { this.vorab(); const L = this.Q.shift(); if (L && BODY.has(L)) { const m = BODY.get(L); BODY.delete(L); bodyMesh(L); GLX.frei(m); } }, KEEP: new Set([3, 6, 9, 12, 15, 19, 20, 21, 22, 23]), pf: 'texturen/',
+  tick() { this.vorab(); const L = this.Q.shift(); if (L && BODY.has(L)) { const m = BODY.get(L); BODY.delete(L); bodyMesh(L); if (!m.geteilt) GLX.frei(m); } }, KEEP: new Set([3, 6, 9, 12, 15, 19, 20, 21, 22, 23]), pf: 'texturen/',
   /* liefert den Satz, wenn er da ist, sonst null; stößt das Laden an */
-  hol(n) {
-    let s = this.S.get(n); if (s) { s.t = G.t || 0; return s.da ? s : null; } if (this.warm || GLX.TROCKEN || location.protocol === 'file:' && !window.KLEIDPFAD) return null;
-    s = { n, da: 0, t: G.t || 0 }; this.S.set(n, s); const pf = window.KLEIDPFAD || this.pf, gl = GLX.gl; (async () => {
-      const [d, a, b] = await Promise.all([NETZ.hol(`${pf}r_${n}.bin`), ...['a', 'b'].map(k => NETZ.hol(`${pf}r_${n}${k}.webp`, 'blob').then(q => createImageBitmap(q, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })))]);
+  hol(n, klein) {
+    let s = this.S.get(n); if (s) { s.t = G.t || 0; return s.da ? s : null; } if (this.warm || GLX.TROCKEN || location.protocol === 'file:' && !window.KLEIDPFAD || (this.fehl[n] || 0) > (G.t || 0)) return null;
+    s = { n, da: 0, t: G.t || 0, kl: klein ? 1 : 0 }; this.S.set(n, s); const pf = window.KLEIDPFAD || this.pf, gl = GLX.gl; (async () => {
+      const [d, a, b] = await Promise.all([NETZ.hol(`${pf}r_${n}.bin`), ...['a', 'b'].map(k => this.bild(pf, n, k, klein))]);
       const L = new DataView(d).getUint32(0, true), k = JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, L))); let o = 4 + L; const nimm = (T, l) => { const q = new T(d.slice(o, o + l * T.BYTES_PER_ELEMENT)); o += l * T.BYTES_PER_ELEMENT; o += (4 - o % 4) % 4; return q; };
-      Object.assign(s, k, { P: nimm(Int16Array, k.n * 3), U: nimm(Uint16Array, k.n * 2), R: nimm(Uint16Array, k.n), K: nimm(Uint8Array, k.n), A: nimm(Uint8Array, k.n), B: nimm(Uint8Array, k.n * 4), W: nimm(Uint8Array, k.n * 4), I: nimm(Uint16Array, k.t * 3), N: k.nrm ? nimm(Int8Array, k.n * 3) : null });
-      const tex = q => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, q); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); for (const w of ['S', 'T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_WRAP_' + w], gl.CLAMP_TO_EDGE); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); gl.activeTexture(gl.TEXTURE0); return t; };
-      s.a = tex(a); s.b = tex(b); a.close(); b.close(); s.da = 1; for (const [L2] of BODY) if (L2.foto === n) this.Q.push(L2); this.raeum(n);
-    })().catch(e => { console.warn('Kleid', n, e); this.S.delete(n); }); return null;
+      Object.assign(s, k, { P: nimm(Int16Array, k.n * 3), U: nimm(Uint16Array, k.n * 2), R: nimm(Uint16Array, k.n), K: nimm(Uint8Array, k.n), A: nimm(Uint8Array, k.n), B: nimm(Uint8Array, k.n * 4), W: nimm(Uint8Array, k.n * 4), I: nimm(Uint16Array, k.t * 3), N: k.nrm ? nimm(Int8Array, k.n * 3) : null, I2: k.t2 ? nimm(Uint16Array, k.t2 * 3) : null });
+      s.a = this.tex(a); s.b = this.tex(b); a.close(); b.close(); s.da = 1; for (const [L2] of BODY) if (L2.foto === n && !L2.basis || L2.kopfb === n && !L2.basis) this.Q.push(L2); this.raeum(n);
+    })().catch(e => { console.warn('Kleid', n, e); this.S.delete(n); this.fehl[n] = (G.t || 0) + 45; }); return null;
   },
+  fehl: {}, LG: 90,
+  /* Leute in der Ferne tragen Bilder in halber Größe, erst in der Nähe kommen die scharfen */
+  bild(pf, n, k, klein) { return NETZ.hol(`${pf}r_${n}${k}.webp`, 'blob').then(async q => { const o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; if (!klein) return createImageBitmap(q, o); const w = (n[0] === 'k' ? 512 : 512) / (k === 'a' ? 1 : 2); return createImageBitmap(q, { ...o, resizeWidth: w, resizeHeight: n[0] === 'k' ? w / 2 : w, resizeQuality: 'medium' }).catch(() => createImageBitmap(q, o)); }); },
+  wechsel(s, klein) { if (s.lw || !s.da || !!s.kl === !!klein) return; s.lw = 1; const pf = window.KLEIDPFAD || this.pf; Promise.all(['a', 'b'].map(k => this.bild(pf, s.n, k, klein))).then(([a, b]) => { s.lw = 0; if (this.S.get(s.n) !== s) { a.close(); b.close(); return; } const gl = GLX.gl; gl.deleteTexture(s.a); gl.deleteTexture(s.b); s.a = this.tex(a); s.b = this.tex(b); a.close(); b.close(); s.kl = klein ? 1 : 0; }).catch(() => { s.lw = 0; s.t = G.t || 0; }); },
+  mb: s => (s.kopf ? 3.5 : 7) * (s.kl ? .25 : 1),
+  /* unterwegs, aber noch nicht da: so lange zeichnet man in der Ferne lieber niemanden als erst jemand anderen */
+  wartet(L) { const w = n => { if (!n) return 0; const s = this.S.get(n); return s ? !s.da : !((this.fehl[n] || 0) > (G.t || 0)); }; return !this.warm && !GLX.TROCKEN && location.protocol !== 'file:' && (w(L.foto) || w(L.kopfb)); },
+  tex(q) { const gl = GLX.gl; const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, q); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); for (const w of ['S', 'T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_WRAP_' + w], gl.CLAMP_TO_EDGE); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); gl.activeTexture(gl.TEXTURE0); return t; },
   /* jemand trägt noch die gebaute Kleidung: Satz laden, dann umziehen */
-  wunsch(L) { if (this.warm || L.basis || L.fem || L.trunk || L.bones || L.ghost) return; const s = this.S.get(L.foto); if (!s) this.hol(L.foto); else if (s.da && !this.Q.includes(L)) this.Q.push(L); },
+  wunsch(L) { if (this.warm || L.basis || L.fem && !L.kopfb || L.trunk || L.bones || L.ghost) return; if (L.kopfb) this.hol(L.kopfb); const s = this.S.get(L.foto); if (!s) this.hol(L.foto); else if (s.da && !this.Q.includes(L)) this.Q.push(L); },
   /* einmal je Sekunde: wer bald zu sehen ist, wird schon jetzt eingekleidet */
-  vorab() { if ((this.vt = (this.vt || 0) + 1) % 45 || !G.p || !G.actors) return; const p = G.p, W = new Map(); for (const a of G.actors) { const L = a.look; if (!L || !L.foto || a.zone !== G.zone) continue; const d = Math.max(Math.abs(a.x - p.x), Math.abs(a.z - p.z)); if (d > 90) continue; if (!(W.get(L.foto) <= d)) W.set(L.foto, d); if (!L.basis) { const m = BODY.get(L); if (m && !m.kleid) this.wunsch(L); } }
-    /* die nächsten zwölf Sätze bleiben im Speicher, der Rest wartet */ [...W].sort((a, b) => a[1] - b[1]).slice(0, 12).forEach(([n]) => { const s = this.S.get(n); if (s) s.t = G.t || 0; else this.hol(n); }); },
-  /* höchstens vierzehn Sätze zugleich: der am längsten ungenutzte geht */
-  raeum(neu) { const L = [...this.S.values()].filter(s => s.da && s.n !== neu); if (L.length < 14) return; L.sort((a, b) => a.t - b.t); const s = L[0]; if ((G.t || 0) - s.t < 20) return; const gl = GLX.gl; gl.deleteTexture(s.a); gl.deleteTexture(s.b); this.S.delete(s.n); for (const [L2, m] of BODY) if (L2.foto === s.n) { BODY.delete(L2); if (!m.geteilt) GLX.frei(m); } for (const q of [s.vm, s.tm]) for (const k in q) GLX.frei(q[k]); },
+  vorab() {
+    if ((this.vt = (this.vt || 0) + 1) % 30 || !G.p || !G.actors) return; const p = G.p, W = new Map(), leute = new Set(), t = G.t || 0; for (const a of G.actors) { const L = a.look; if (!L || !L.foto || a.zone !== G.zone) continue; const d = Math.max(Math.abs(a.x - p.x), Math.abs(a.z - p.z)); if (d > this.LG) continue; for (const n of [L.foto, L.kopfb]) if (n) { if (!(W.get(n) <= d)) W.set(n, d); if (L.mensch || n === L.kopfb) leute.add(n); else leute.delete(n); } if (!L.basis) { const m = BODY.get(L); if (m && (!m.kleid || L.kopfb && !m.zu)) this.wunsch(L); } }
+    /* die nächsten zuerst, höchstens vier zugleich unterwegs */ let offen = 0, kl = 0; for (const s of this.S.values()) { if (!s.da) offen++; kl += s.da ? this.mb(s) : 0; } for (const [n, d] of [...W].sort((a, b) => a[1] - b[1])) { const s = this.S.get(n), m = leute.has(n); if (s) { s.t = t; if (d < 18) s.tf = t; if (m && s.kl && d < 14) this.wechsel(s, 0); } else if (offen < 4 && !((this.fehl[n] || 0) > t)) { offen++; this.hol(n, m && d > 14); } }
+    /* wer lange fern war, gibt die scharfen Bilder zurück */ if (kl > 110) for (const s of this.S.values()) if (s.da && !s.kl && !s.lw && (s.kopf || s.an) && t - (s.tf || 0) > 25) { this.wechsel(s, 1); break; }
+    /* in ruhigen Augenblicken alle übrigen Leute in kleiner Fassung vorholen, dann taucht niemand mehr verspätet auf */ if (!offen && !G.fight && G.mode === 'play' && kl < 140 && typeof Menschen !== 'undefined') { const n = Menschen.vorrat(); if (n) this.hol(n, 1); }
+  },
+  /* Speicher: höchstens etwa 190 MB Bilder, der am längsten ungenutzte Satz geht */
+  raeum(neu) { const da = [...this.S.values()].filter(s => s.da); let g = da.reduce((q, s) => q + this.mb(s), 0); da.sort((a, b) => a.t - b.t); for (const s of da) { if (g <= 190) return; if (s.n === neu || (G.t || 0) - s.t < 20) continue; g -= this.mb(s); const gl = GLX.gl; gl.deleteTexture(s.a); gl.deleteTexture(s.b); this.S.delete(s.n); for (const [L2, m] of BODY) if (L2.foto === s.n || L2.kopfb === s.n) { BODY.delete(L2); if (!m.geteilt) GLX.frei(m); } for (const q of [s.vm, s.tm]) for (const k in q) GLX.frei(q[k]); } },
+  /* Leute nach Bildern: ein Netz je Satz für alle, die ihn tragen. ohne: der Körper ohne seinen gemalten Kopf. Farben von Stoff, Haut und Haar kommen erst beim Zeichnen dazu (pers) */
+  mensch(s, ohne) {
+    const k = ohne ? 'leib' : 'ganz', alt = (s.vm ||= {})[k]; if (alt) return alt; const b = new SB(), f = s.s / 32767, n = s.n, weg = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = s.P[i * 3] * f, y = s.P[i * 3 + 1] * f + .92, z = s.P[i * 3 + 2] * f, y3 = s.R[i] / 10000, q = s.A[i]; let W, B, sw = 0; if (ohne && (y > 1.503 || y > 1.475 && Math.abs(x) < .066)) weg[i] = 1;
+      if (y3) { const q1 = clamp((.88 - y3) / .42, 0, .82), li = smooth(-.07, .07, x), kn = clamp((.50 - y3) / .30, 0, .55); B = [0, 10, 13, li > .5 ? 11 : 14]; W = [1 - q1, q1 * li * (li > .5 ? 1 - kn : 1), q1 * (1 - li) * (li > .5 ? 1 : 1 - kn), q1 * Math.max(li, 1 - li) * kn]; sw = clamp((.86 - y3) / .7, 0, .8); }
+      else { B = [0, 1, 2, 3].map(j => s.B[i * 4 + j]); W = [0, 1, 2, 3].map(j => s.W[i * 4 + j] / 255); }
+      const g = W[0] + W[1] + W[2] + W[3] || 1, l = Math.hypot(s.N[i * 3], s.N[i * 3 + 1], s.N[i * 3 + 2]) || 1; b.v.push(x, y, z, s.N[i * 3] / l, s.N[i * 3 + 1] / l, s.N[i * 3 + 2] / l, sw, 1, q & 6 ? 0 : 1, q & 2 ? 0 : 1, q & 1 ? 25 : 24, s.U[i * 2] / 655.35, s.U[i * 2 + 1] / 655.35); b.sk.push(...B, ...W.map(w => w / g)); b.n++;
+    }
+    const sieb = I => { const o = []; for (let t = 0; t < I.length; t += 3) if (!(weg[I[t]] && weg[I[t + 1]] && weg[I[t + 2]])) o.push(I[t], I[t + 1], I[t + 2]); return o; }; b.i = sieb(s.I); const m = GLX.mesh(b.v, b.i, b.sk, s.I2 ? sieb(s.I2) : undefined); m.nv = b.n; m.kleid = s; m.geteilt = 1; return s.vm[k] = m;
+  },
+  /* Kopfsatz h auf einen Körper setzen: an = Verschiebung und Größe, ges = Kiefer- und Lidmaße an ihrem neuen Ort */
+  setzkopf(m, L, h, an) {
+    const sc = (an[3] ? 1 + .35 * (an[3] / h.ipd - 1) : 1) * (L.kopfs || 1), o = [an[0], an[4] - h.kinn * sc, an[5] || 0]; m.zu = this.mensch(h, 0); m.an = [...o, sc]; m.ges = [h.ges[0] * sc + o[1], h.ges[1] * sc + o[2], h.ges[2] * sc]; const lk = L.hautk || 1; m.ha = L.haar || EINS3; m.hu = [lk, lk, lk];
+  },
+  leute(L, s, h) {
+    const m = Object.create(this.mensch(s, h ? 1 : 0)); m.geteilt = 1; m.kleid = s; m.ton = L.ton || EINS3; m.hu = EINS3; m.ha = EINS3; if (h) { this.setzkopf(m, L, h, s.an || [0, 1.66, .1, .072, 1.53]); if (s.haut && h.haut) { m.leib = { ton: m.ton, ha: EINS3, hu: hauton(h.haut, s.haut) }; } } else m.ges = s.ges; return m;
+  },
   /* Vierbeiner nach Bildern (bau/figuren/tier.py): ein Netz je Satz, Gelenke und Maße stehen in der Kopfzeile. Stoff 27 ist Fell, 24 ein dünnes Blatt mit Ausschnitt, 25 glatt */
   tier(s, art, ft = [1, 1, 1]) {
     const tk = ft.join(), alt = (s.tm ||= {})[tk]; if (alt) return alt; const T = s.tier, b = new SB(), f = s.s / 32767, n = s.n, id = A.id(), rel = (p, x, y, z) => { const q = new Float32Array(p); A.tr(q, x, y, z); return q; };
@@ -40,8 +71,8 @@ const KLEID = {
     /* Ungeheuer bringen alles selbst mit, auch Kopf, Hände und Füße (s.voll) */
     const tk = s.voll && !basis ? (L.fotoT || [1, 1, 1]).join() : ''; if (tk && s.vm && s.vm[tk]) return s.vm[tk];
     basis = basis || { v: [], sk: [], i: [] }; const DV = !!basis.dv, M = DV ? bindD : bindH, b = new SB(), v = basis.v, sk = basis.sk, neu = new Int32Array(v.length / 13).fill(-1), dom = i => { let q = 0; for (let k = 1; k < 4; k++) if (sk[i * 8 + 4 + k] > sk[i * 8 + 4 + q]) q = k; return sk[i * 8 + q]; };
-    const um = i => { if (L.cape) for (let k = 0; k < 4; k++) { const q = sk[i * 8 + k]; if (q > 15 && q < 19) return true; } return false; }; /* Umhang samt der Reihen, die noch an der Brust hängen */
-    const gut = i => { const k = dom(i), y = v[i * 13 + 1]; return this.KEEP.has(k) || k > 23 || y > 1.545 || um(i); };
+    const kb = L.kopfb && (this.S.get(L.kopfb) || 0).da, um = i => { if (L.cape) for (let k = 0; k < 4; k++) { const q = sk[i * 8 + k]; if (q > 15 && q < 19) return true; } return false; }; /* Umhang samt der Reihen, die noch an der Brust hängen */
+    const gut = i => { const k = dom(i), y = v[i * 13 + 1]; if (kb && !(i >= basis.hutab) && (k === 3 && y > 1.47 || y > 1.50 && k < 4 || y > 1.475 && k < 4 && Math.abs(v[i * 13]) < .066)) return false; return this.KEEP.has(k) || k > 23 || y > 1.545 || um(i); };
     const setz = i => { if (neu[i] < 0) { neu[i] = b.n++; const u1 = um(i), y = v[i * 13 + 1]; for (let k = 0; k < 13; k++) b.v.push(v[i * 13 + k] + (u1 && k === 2 ? -.030 - .045 * smooth(.95, 1.40, y) : 0)); /* der Umhang fällt über den Rückenpanzer */ for (let k = 0; k < 8; k++) b.sk.push(sk[i * 8 + k]); } return neu[i]; };
     for (let t = 0; t < basis.i.length; t += 3) { const [x, y, z] = [basis.i[t], basis.i[t + 1], basis.i[t + 2]]; if (gut(x) && gut(y) && gut(z)) b.i.push(setz(x), setz(y), setz(z)); }
     /* das Netz des Satzes in die Ruhelage dieses Skeletts bringen */
@@ -50,8 +81,8 @@ const KLEID = {
       const p = P[i], q = fest ? [fest[i * 3], fest[i * 3 + 1], fest[i * 3 + 2]] : N.get(key(p)) || [0, 0, 1], l = Math.hypot(...q) || 1, y3 = s.R[i] / 10000; let W, B, sw = 0;
       if (y3) { /* Rock: oben am Becken, nach unten folgt er den Beinen und weht */ const q1 = clamp((.88 - y3) / .42, 0, .82), li = smooth(-.07, .07, p[0]), kn = clamp((.50 - y3) / .30, 0, .55); B = [0, 10, 13, li > .5 ? 11 : 14]; W = [1 - q1, q1 * li * (li > .5 ? 1 - kn : 1), q1 * (1 - li) * (li > .5 ? 1 : 1 - kn), q1 * Math.max(li, 1 - li) * kn]; sw = clamp((.86 - y3) / .7, 0, .8); }
       else { B = [0, 1, 2, 3].map(k => s.B[i * 4 + k]); W = [0, 1, 2, 3].map(k => s.W[i * 4 + k] / 255); }
-      const g = W[0] + W[1] + W[2] + W[3] || 1; b.v.push(p[0], p[1], p[2], q[0] / l, q[1] / l, q[2] / l, sw, ft[0], ft[1], ft[2], s.A[i] ? 25 : 24, s.U[i * 2] / 655.35, s.U[i * 2 + 1] / 655.35); b.sk.push(...B, ...W.map(x => x / g)); b.n++;
+      const g = W[0] + W[1] + W[2] + W[3] || 1; b.v.push(p[0], p[1], p[2], q[0] / l, q[1] / l, q[2] / l, sw, ft[0], ft[1], ft[2], s.A[i] & 1 ? 25 : 24, s.U[i * 2] / 655.35, s.U[i * 2 + 1] / 655.35); b.sk.push(...B, ...W.map(x => x / g)); b.n++;
     }
-    for (const i of s.I) b.i.push(o + i); const m = GLX.mesh(b.v, b.i, b.sk); m.nv = b.n; m.kleid = s; if (tk) { m.geteilt = 1; (s.vm ||= {})[tk] = m; } return m;
+    for (const i of s.I) b.i.push(o + i); const m = GLX.mesh(b.v, b.i, b.sk, tk && s.I2 ? Array.from(s.I2) : undefined); m.nv = b.n; m.kleid = s; if (tk) { m.geteilt = 1; (s.vm ||= {})[tk] = m; } return m;
   },
 };

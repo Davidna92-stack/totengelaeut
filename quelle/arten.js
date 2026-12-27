@@ -45,6 +45,7 @@ const ARTEN = {
   rotbaer: [['baer1', 1], ['baer1', 1.06, [.84, .74, .68]], ['baer1', .95, [.92, .90, .86]]], grubenbaer: [['baer1', 1, [.46, .46, .48]], ['baer1', 1.05, [.56, .46, .40]]], dornbaer: [['baer2', 1], ['baer2', 1.05, [.82, .92, .70]]],
   ratte: [['rat1', 1], ['rat1', 1.12, [.70, .60, .52]], ['rat1', .90, [.54, .54, .58]], ['rat1', 1.02, [.92, .84, .74]]], hafenratte: [['rat1', 1, [.66, .70, .66]], ['rat1', 1.10, [.52, .48, .46]], ['rat1', .95, [.84, .74, .66]]],
   echse: [['ech1', 1], ['ech1', 1.08, [.74, .90, .62]], ['ech1', .94, [.92, .80, .66]]], echsenmutter: [['ech1', 1, [.80, .86, .70]]], schuppling: [['ech1', 1.35, [1, .50, .38]], ['ech1', 1.42, [.80, .42, .36]]],
+  haeutling: [['haut', 1], ['gehaut', 1.02], ['gehaut', .97, [.92, .78, .74]]], schlachter: [['metzger', 1]], kerkerknecht: [['henker', 1], ['henker', 1.05, [.82, .80, .80]], ['henker', .96, [.90, .76, .68]]], kerkermeister: [['henker', 1, [.86, .78, .76]]], klage: [['tofrau', 1]],
 };
 /* Leittier: zottiger, größer, mit Mähne */
 const LEITTIER = { wolf: ['wolf4', 1.12], firnwolf: ['wolf4', 1.10, [.92, .96, 1]], aschwolf: ['wolf4', 1.10, [.58, .50, .46]], warg: ['wolf4', 1.08, [.36, .36, .40]], keiler: ['kei3', 1.12, [.86, .80, .74]], kobold: ['rk4', 1.14], raeuber: ['rb2', 1.08], pirat: ['rb4', 1.10], gerippe: ['kvog', 1.04, [.84, .84, .80]] };

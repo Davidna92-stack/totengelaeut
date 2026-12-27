@@ -31,7 +31,7 @@ const Blut = {
   /* Spritzer in Hiebrichtung: fliegende Tropfen und die Stellen, an denen sie aufkommen */
   spritz(x, y, z, dx, dz, n, c, kraft = 1) {
     const B = stufeB(); if (!B || !c) return; n = Math.round(n * (B > 1 ? 1 : .5)); const boden = x > 500 ? 0 : World.ground(x, z, y); const hell = .55 + (G.dayK ?? 1) * .75;
-    for (let i = 0; i < n; i++) { const w = Math.atan2(dx, dz) + rnd(-.75, .75), v = rnd(1.2, 4.6) * kraft, vy = rnd(.4, 3.4) * kraft, vx = Math.sin(w) * v, vz = Math.cos(w) * v, T = (vy + Math.sqrt(vy * vy + 2 * 9 * Math.max(.05, y - boden))) / 9; G.part({ x, y, z, vx, vy, vz, gr: 9, s: rnd(.022, .055), r: c[0] * 1.25 * hell, g: c[1] * 1.25 * hell, b: c[2] * 1.25 * hell, o: 1, life: T, k: i % 3 ? 0 : 1 }); if (i % 2 === 0) this.spaeter.push([G.t + T, x + vx * T, z + vz * T, rnd(.07, .19) * (i % 6 ? 1 : 1.7), c, y]); }
+    for (let i = 0; i < n; i++) { const w = Math.atan2(dx, dz) + rnd(-.75, .75), v = rnd(1.2, 4.6) * kraft, vy = rnd(.4, 3.4) * kraft, vx = Math.sin(w) * v, vz = Math.cos(w) * v, T = (vy + Math.sqrt(vy * vy + 2 * 9 * Math.max(.05, y - boden))) / 9; G.part({ x, y, z, vx, vy, vz, gr: 9, s: rnd(.022, .055), r: c[0] * .92 * hell, g: c[1] * .92 * hell, b: c[2] * .92 * hell, o: 1, life: T, k: i % 3 ? 0 : 1 }); if (i % 2 === 0) this.spaeter.push([G.t + T, x + vx * T, z + vz * T, rnd(.07, .19) * (i % 6 ? 1 : 1.7), c, y]); }
     for (let i = 0; i < (B > 1 ? 5 : 2); i++) G.part({ x: x + rnd(-.1, .1), y: y + rnd(-.1, .1), z: z + rnd(-.1, .1), vx: dx * rnd(.4, 1.8), vy: rnd(-.2, .6), vz: dz * rnd(.4, 1.8), s: rnd(.06, .11), ds: .62, r: c[0] * .42 * hell, g: c[1] * .42 * hell, b: c[2] * .42 * hell, o: .55, life: rnd(.2, .38), k: 1, soft: 1, rot: rnd(6) });
   },
   /* aus hurt(): jemand wurde getroffen */
