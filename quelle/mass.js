@@ -29,8 +29,9 @@ const passendZu = (id, max) => { const it = IT[id]; if (!it || !'wba'.includes(i
 
 /* ---------- Ränge ---------- */
 /* Jeder Rang braucht Stufe, Tat und Akt. Der Eid selbst verlangt Stufe fünf. */
-const RANGMASS = { gilde: [[5, 1], [9, 2], [12, 2], [15, 3], [18, 3]], orden: [[14, 2], [15, 2], [17, 3], [19, 3], [21, 3]] };
-for (const g in GEM) GEM[g].r.forEach((r, i) => { const [lv, akt] = RANGMASS[istO(g) ? 'orden' : 'gilde'][i], tat = r[2]; r[1] = lv; if (akt > 1 && i) { r[2] = () => G.ch >= akt && tat(); r[3] = `${r[3]}, ab Kapitel ${akt}`; } });
+/* ab welchem Akt eine Stufe zu haben ist */
+const RANGMASS = [1, 1, 2, 2, 2, 3, 3];
+for (const g in GEM) GEM[g].r.forEach((r, i) => { const akt = RANGMASS[i], tat = r[2]; if (akt > 1 && i) { r[2] = () => G.ch >= akt && tat(); r[3] = `${r[3]}, ab Kapitel ${akt}`; } });
 for (const [g, k, s] of [['wacht', 'isolde', 'Noch nicht. Der Eid wiegt mehr als du. Komm wieder, wenn dich kein Keiler mehr umwirft.'], ['schilf', 'korm', 'Das Moor nimmt jeden. Es gibt nur nicht jeden wieder her. Werde erst schwerer zu verschlucken.'], ['lampe', 'orlin', 'Von zehn Novizen unter Stufe fünf leben nach einem Jahr noch drei. Ich habe genug Kerzen für Novizen angezündet. Werde stärker.']]) { const T = NPC[k] && NPC[k].top.find(x => x.id === 'join'); if (!T) continue; const c0 = T.c; T.c = () => c0() && G.p.lvl >= 5; NPC[k].top.unshift(t('Ich will dazugehören.', ['>Ich will dazugehören.', s], { id: 'join0', k: 1, c: () => c0() && G.p.lvl < 5, f: () => UI.toast('Aufnahme ab Stufe 5') })); }
 
 /* ---------- Gold ---------- */

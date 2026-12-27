@@ -5,9 +5,9 @@
 const SPUR = ['#f5a83c', '#6cc4ee', '#a9dd69', '#ee8fc4', '#cbb8ff'];
 /* Wo eine Prüfung statt eines Eintrags das Ziel bestimmt, gehört ein eigener Satz dazu: Auftrag, Nummer der Regel, Satz */
 const SCHRITT = {
-  echo: ['Ich muss die Steine erst hören lernen. Schwester Ilse im Laternenhaus bringt es mir bei.'],
+  echo: ['Ich muss die Steine erst hören lernen. Schwester Ilse im Kloster bringt es mir bei.'],
   faust: ['Als Erster ist Kunz dran. Er wartet auf mich.', 'Als Nächster ist Ulf dran.', 'Jetzt fehlt nur noch Brock.'],
-  lorenz: ['Ich habe Lorenz’ Medaillon gefunden. Marga in der Stummen Glocke muss es erfahren.'],
+  lorenz: ['Ich habe Lorenz’ Medaillon gefunden. Marga im Letzten Heller muss es erfahren.'],
   schilf: ['Ich habe das Zollbuch. Korm im Schilfmoor wartet darauf.'], lampe: ['Alle drei Lampen brennen. Fenn will es hören.'],
 };
 /* Fortschritt zum Mitzählen: [was, wie viel, wie viel nötig] */

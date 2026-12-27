@@ -9,7 +9,7 @@ const Klug = {
   SATZ: {
     nackt: ['Zieh dir etwas an. Hier wohnen Leute.', 'Wer hat dich denn ausgezogen?', 'Frierst du nicht?', 'Schöne Muskeln. Und jetzt ein Hemd, bitte.', 'Das letzte Hemd verspielt? Kenne ich.', 'So lässt dich hier keiner rein. Na ja. Fast keiner.'],
     blut: ['Das ist nicht alles deins, oder?', 'Du tropfst.', 'Wasch dich, bevor du hier etwas anfasst.', 'Ich frage lieber nicht, wessen Blut das ist.', 'Bleib weg von mir. Du riechst nach Eisen.', 'Wer war es diesmal?'],
-    krank: ['Setz dich hin, bevor du umfällst.', 'Du siehst aus wie der, den sie gestern begraben haben.', 'Iss etwas. Oder stirb woanders.', 'Lass das nähen. Sofort.', 'Bei der Glocke, du kannst kaum stehen.'],
+    krank: ['Setz dich hin, bevor du umfällst.', 'Du siehst aus wie der, den sie gestern begraben haben.', 'Iss etwas. Oder stirb woanders.', 'Lass das nähen. Sofort.', 'Bei der Flamme, du kannst kaum stehen.'],
     nacht: ['Um diese Zeit ist nur unterwegs, wer etwas sucht. Oder gesucht wird.', 'Geh schlafen. Nachts zählt hier jemand die Schritte.', 'Hast du das auch gehört?', 'Bleib im Licht.', 'Nachts mache ich die Tür nicht auf. Auch dir nicht.'],
     sieg: ['Du warst das da draußen? Allein?', 'Die Leute reden über dich. Zum ersten Mal klingt es freundlich.', 'Ich habe gehört, es ist tot. Ich glaube es erst, wenn ich es sehe.', 'Heute schlafen ein paar Leute besser. Deinetwegen.', 'Einer weniger. Wie viele sind es noch?'],
     ruestung: ['Neue Rüstung? Vor Kurzem hattest du nicht einmal ein Hemd.', 'Das steht dir. Hoffentlich hält es auch.', 'So angezogen grüßen dich plötzlich alle, was?', 'Teures Stück. Wem hast du das abgenommen?', 'Kaum wiederzuerkennen.'],

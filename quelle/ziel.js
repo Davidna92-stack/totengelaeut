@@ -7,7 +7,7 @@ const Ziel = (() => {
   const loes = z => { if (!z) return []; if (typeof z === 'function') z = z(); if (!z) return []; if (typeof z === 'string') { const a = G.npc[z]; return a && a.hp > 0 ? [[a.x, a.z, a.n]] : []; } if (typeof z[0] === 'number') return [z]; return z.flatMap(loes); };
   const O = { tor: [-46, 95], zollh: [-29, 109] };
   const R = {
-    main: [[() => !G.flag.pass, O.tor], [/Laternenhaus weiß mehr/, () => member() ? 'orlin' : ['isolde', 'korm', 'orlin']], [/gehöre jetzt|Äbtissin|Zurück zu Magister/, 'orlin'], [/zerbrach in drei/, () => ['zunge1', 'zunge2', 'zunge3'].filter(q => G.quests[q] && !G.quests[q].done).map(q => loes(R[q][R[q].length - 1][1])).flat()], [/leeren Sees|Grund des/, () => { const q = World.portals.find(q => q.zone === 'abbey'); return [q.x, q.z]; }], [/./, 'orlin']],
+    main: [[() => !G.flag.pass, O.tor], [/Kloster weiß mehr/, () => member() ? 'orlin' : ['isolde', 'korm', 'orlin']], [/gehöre jetzt|Äbtissin|Zurück zu Magister/, 'orlin'], [/fehlen drei Seiten/, () => ['zunge1', 'zunge2', 'zunge3'].filter(q => G.quests[q] && !G.quests[q].done).map(q => loes(R[q][R[q].length - 1][1])).flat()], [/leeren Sees|Grund des/, () => { const q = World.portals.find(q => q.zone === 'abbey'); return [q.x, q.z]; }], [/./, 'orlin']],
     brief: [[/./, () => G.flag.pass ? 'marten' : O.tor]], tor: [[/Berta bürgt/, O.tor], [/Gitter/, () => [World.drain.x, World.drain.z]], [/./, 'berta']],
     ratten: [[() => G.count('ratte_feld') >= 5, 'berta'], [/./, offen1(() => G.actors.filter(a => a.tag === 'ratte_feld' && a.hp > 0).map(a => [a.x, a.z]), [-122, 152])]],
     wacht: [[/habe den Hauer/, 'isolde'], [/./, offen1(tier('mutter'), 'isolde')]], raeuber: [[() => G.count('raeuber_lager') >= 4, 'isolde'], [/./, P.bandit]],
