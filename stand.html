@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Hades: Werkstatt live</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#15130f"><meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Alegreya;src:url(schrift/alegreya1.woff);font-weight:400 800;font-display:swap}@font-face{font-family:Grenze;src:url(schrift/grenzegotisch1.woff);font-weight:400 800;font-display:swap}
+*{box-sizing:border-box;margin:0}html{background:#15130f}body{font:18px/1.42 Alegreya,Georgia,serif;color:#e7dcc3;max-width:620px;margin:0 auto;padding:max(26px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+h1{font:700 40px/1 Grenze,serif;color:#e5b75a}h2{font:600 25px/1.1 Grenze,serif;color:#e5b75a;margin:30px 0 8px}
+.uhr{color:#a99c80;font-size:16px;margin-top:4px}.uhr i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8fbf5a;margin-right:7px}.uhr.alt i{background:#7d725c}
+.jetzt{font-size:22px;line-height:1.32;margin-top:20px;padding-left:14px;border-left:3px solid #e5b75a}
+ul{list-style:none;padding:0}li{padding:7px 0;border-bottom:1px solid #2d2922}li:last-child{border:0}
+.z{display:flex;justify-content:space-between;gap:14px;align-items:baseline}.z b{font-weight:500}.z span{color:#e5b75a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bk{height:5px;background:#2d2922;margin-top:5px}.bk i{display:block;height:100%;background:#b98a34;transition:width .8s}.voll .bk i{background:#6f9448}.voll .z span{color:#9cc26c}
+.gr .bk{height:9px;margin-top:8px}.gr .z b{font-size:20px}small{color:#a99c80;font-size:16px;display:block}.t{color:#a99c80;margin-right:10px;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.bk i{transition:none}}
+</style></head><body>
+<h1>Werkstatt</h1><p class="uhr" id="uhr">Lade den Stand …</p><div id="o"></div>
+<script>
+const e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),bk=(n,p,x='')=>`<li class="${p>=100?'voll':''} ${x}"><div class="z"><b>${e(n)}</b><span>${p>=100?'fertig':p+' %'}</span></div><div class="bk"><i style="width:${Math.min(100,p)}%"></i></div></li>`;
+let S=null;const zeit=()=>{if(!S)return;const m=Math.max(0,Math.round((Date.now()/1000-S.zeit)/60)),u=document.getElementById('uhr');u.className='uhr'+(m>12?' alt':'');u.innerHTML='<i></i>'+(m>12?`Pause seit ${m<90?m+' Minuten':Math.round(m/60)+' Stunden'}`:m<1?'Gerade eben gemeldet':`Vor ${m} ${m===1?'Minute':'Minuten'} gemeldet`);};
+const zeig=()=>{const t=S.teile||[],f=t.length?Math.round(t.reduce((a,q)=>a+q.p,0)/t.length):0;document.getElementById('o').innerHTML=`<p class="jetzt">${e(S.jetzt)}</p><h2>Fassung ${e(S.fassung.n)}: ${e(S.fassung.titel)}</h2><ul>${bk('Diese Fassung',f,'gr')}${t.map(q=>bk(q.n,q.p)).join('')}</ul>${(S.auto||[]).length?`<h2>Läuft nebenher</h2><ul>${S.auto.map(q=>`<li>${e(q)}</li>`).join('')}</ul>`:''}${(S.helfer||[]).length?`<h2>Helfer</h2><ul>${S.helfer.map(h=>`<li><div class="z"><b>${e(h.n)}</b>${h.p!=null?`<span>${h.p} %</span>`:''}</div><small>${e(h.t||'')}</small></li>`).join('')}</ul>`:''}<h2>Als Nächstes</h2><ul>${(S.naechstes||[]).map(q=>`<li>${e(q)}</li>`).join('')}</ul><h2>Zuletzt fertig</h2><ul>${(S.fertig||[]).map(q=>`<li><span class="t">${e(q[0])}</span>${e(q[1])}</li>`).join('')}</ul><h2>Ganzes Spiel</h2><ul>${bk('Alles bis zum letzten Boss',S.gesamt,'gr')}</ul>`;zeit();};
+const hol=async()=>{const R='https://raw.githubusercontent.com/Davidna92-stack/totengelaeut/stand/stand.json?x=',A='https://api.github.com/repos/Davidna92-stack/totengelaeut/contents/stand.json?ref=stand';try{let r=await fetch(R+Math.floor(Date.now()/2e4),{cache:'no-store'});if(!r.ok)r=await fetch(A,{headers:{Accept:'application/vnd.github.raw+json'},cache:'no-store'});if(!r.ok)throw 0;const n=await r.json();if(!S||n.zeit>=S.zeit){S=n;zeig();}}catch(q){if(!S)document.getElementById('uhr').textContent='Der Stand ist gerade nicht erreichbar. Ich versuche es gleich noch einmal.';}};
+hol();setInterval(()=>{if(!document.hidden)hol();},4e4);setInterval(zeit,2e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)hol();});
+</script></body></html>
