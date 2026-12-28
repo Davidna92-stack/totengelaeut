@@ -60,5 +60,5 @@ const Haende = {
     else if (act === 'punch' || act === 'punch2' || act === 'fight') l = r = H.faust; else if (act === 'run' || act === 'frun') l = r = H.halb; else if (act === 'krampf' || act === 'sitzkrampf' || act === 'claw' || act === 'frisst') l = r = H.kralle; else if (act === 'cast' || act === 'mage') { l = r = H.flach; } else if (act === 'fold') l = r = H.halb;
     else z = a.speaking ? .24 : .07; const q = a.hz0 || (a.hz0 = new Float32Array(8)); for (let i = 0; i < 4; i++) { const m = z && i < 3 ? z * (Math.sin(c * (a.speaking ? 2.3 : .5) + h + i) + Math.sin(c * (a.speaking ? 1.3 : .31) + h * 2)) * .5 : 0; q[i] = l[i] + m; q[4 + i] = r[i] + (z && i < 3 ? z * (Math.sin(c * (a.speaking ? 2.1 : .43) + h * 3 + i) + Math.sin(c * (a.speaking ? 1.1 : .27) + h * 5)) * .5 : 0); } return q;
   },
-  setz(a, R, act, c, dt) { if (R.length < 396) return; const z = this.ziel(a, act, c), f = R.f || (R.f = new Float32Array(z)), k = 1 - Math.exp(-Math.min(.1, dt) * 11); for (let i = 0; i < 8; i++) f[i] += (z[i] - f[i]) * k; }
+  setz(a, R, act, c, dt) { if (R.length < 396) return; const z = this.ziel(a, act, c), f = R.f || (R.f = new Float32Array(z)), k = 1 - Math.exp(-Math.min(.1, dt) * 11); const w = a.ns && a.ns.nah ? a.ns.d : 0, F = Nachschwung.FI; for (let i = 0; i < 8; i++) f[i] += (z[i] + (w && i % 4 < 2 ? w[F + (i >> 2)] : 0) - f[i]) * k; }
 };

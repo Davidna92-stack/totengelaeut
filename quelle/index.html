@@ -78,7 +78,7 @@ em,i,u{font-style:normal;text-decoration:none}
 #cmp{left:50%;top:calc(var(--t) + 8px);width:184px;height:20px;margin-left:-92px;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 26%,#000 74%,transparent);mask:linear-gradient(90deg,transparent,#000 26%,#000 74%,transparent);background:#0e0d0c8f;font-weight:700;font-size:13px;line-height:20px}#cmp div{position:absolute;left:50%;top:0;height:20px;will-change:transform}#cmp span{position:absolute;top:0;width:34px;margin-left:-17px;text-align:center;color:var(--p2)}#cmp span.k{color:var(--p1);font-size:15px}#cmp span.t{width:1px;margin:0;top:7px;height:6px;background:#8f8268}
 #cmp::after{content:"";position:absolute;left:50%;bottom:0;margin-left:-4px;border:4px solid transparent;border-top:0;border-bottom-color:var(--p1)}#cmp .cz2{position:absolute;top:5px;width:9px;height:9px;margin-left:-5px;border-radius:50%;background:var(--patina);box-shadow:0 0 0 1.5px #0e0d0c}#cmp .cz3{position:absolute;top:5px;width:8px;height:8px;margin-left:-4px;transform:rotate(45deg);box-shadow:0 0 0 1.5px #0e0d0c}#cmp #cz{position:absolute;top:4px;width:11px;height:11px;margin-left:-6px;background:var(--k1);transform:rotate(45deg) scale(.86);box-shadow:0 0 0 1.5px #0e0d0c}
 #uhr{left:50%;top:calc(var(--t) + 12px);transform:translateX(-50%);text-align:center;text-shadow:0 1px 4px #000,0 0 2px #000}#uhr b{display:block;font:700 26px/1 var(--gr)}#uhr span{font-size:14px}#uhr.eng b{color:#ff7a5c;animation:pochen .55s infinite alternate}@keyframes pochen{to{transform:scale(1.12)}}
-.ohne #uhr,.ohne~#tip{top:calc(var(--t) + 36px)}.herr #uhr{top:calc(var(--t) + 54px)}
+.ohne #uhr{top:calc(var(--t) + 36px)}.ohne~#tip{top:calc(var(--t) + 74px)}.herr #uhr{top:calc(var(--t) + 54px)}
 #tip{position:absolute;z-index:8;left:50%;top:calc(var(--t) + 12px);transform:translateX(-50%);width:max-content;max-width:min(400px,88vw);font-size:16px;line-height:1.3;padding:5px 14px 6px;background:#0e0d0cb8;border-radius:3px;text-align:center;pointer-events:none}
 /* Minikarte oben rechts: Karte, Ring, Held, Raute zum Auftrag, eigenes Zeichen, N */
 #mini{right:calc(var(--r) + 8px);top:calc(var(--t) + 6px);width:var(--ms);height:var(--ms);border-radius:50%;pointer-events:auto}#mini *{pointer-events:none}#mkarte{position:absolute;border-radius:50%;will-change:transform}#mring{position:absolute;left:0;top:0;width:100%;height:100%}#mini i{position:absolute;left:50%;top:50%}#mheld{width:15px;height:17px;margin:-9px 0 0 -7.5px}#mheld svg{fill:#c22c1d;stroke:#fff0d6;stroke-width:1.8;overflow:visible}
@@ -218,18 +218,51 @@ select,textarea{background:#121110;border:1px solid #6d6454;border-radius:3px;mi
 #big[data-k=tod]{background:radial-gradient(80% 90% at 50% 36%,#4a120cf0,#120605f8 62%,#060303fc)}#big[data-k=tod] h1{font-size:clamp(64px,17vw,96px);line-height:.86;text-shadow:0 0 34px #a02318}#big .tn{display:block;max-width:56ch}#big .wahl{display:flex;flex-wrap:wrap;justify-content:center;gap:0 34px}
 @media (orientation:landscape) and (max-height:560px){#big{gap:6px;padding-block:calc(var(--t) + 10px) calc(var(--b) + 6px)}#big h1{font-size:46px}#big p{max-width:70ch}#big ol{max-width:76ch}#big[data-k=tod] h1{font-size:82px}#big .btn{min-height:44px}}
 </style>
+<style id="schmuck">
+/* Beschläge: geschmiedet von bau/ui/uibau.py (Höhenbild, Licht von links oben, echtes Eisen, Messing, Leder, Pergament). Das Fenster ist das Zählbuch: Einband aus Leder, Seiten aus Pergament, Kanten aus Eisen.
+   Zeichen des Spiels ist die Strichliste im Wachssiegel. Bilder in dreifacher Dichte, neun Felder */
+:root{--hammer:url(texturen/u_eisen.webp) 0 0/256px;--leder:url(texturen/u_leder.webp) 0 0/256px;--haut:url(texturen/u_perg.webp) 0 0/256px;--bw:172px;--mw:134px}
+.fr{background:url(texturen/u_band.webp) 0 50%/contain no-repeat}#title .fr,#wl .fr{background-position:0 50%;width:300px;height:18px}
+/* Rahmen und Knöpfe */
+.ra,#det,.lp{background:var(--hammer),var(--e1);border:11px solid transparent;border-image:url(texturen/u_rahmeno.webp) 84/28px stretch;box-shadow:none;padding:10px 12px}
+.btn,.dr,#opts button.end{border:10px solid transparent;border-image:url(texturen/u_knopf.webp) 30 fill/10px stretch;background:none;box-shadow:none;border-radius:0;padding:0 8px}.btn{text-shadow:0 1px 2px #000}
+.btn.pri,#act{border:10px solid transparent;border-image:url(texturen/u_knopfm.webp) 30 fill/10px stretch;background:none;box-shadow:none;border-radius:0;padding:0 10px;text-shadow:0 1px #ffe2a666}
+.btn:active,.dr:active,#opts button.end:active,.btn.pri:active,#act:active{filter:brightness(1.25);background:none}#title .btn,#big .btn{border:0;border-image:none}
+#act{min-height:54px}
+/* Einband */
+#tabs{background:linear-gradient(90deg,#0000,#0006),var(--leder)}#sheet header{background:linear-gradient(#0000,#0007),var(--leder);box-shadow:0 1px 0 #000,0 2px 0 #7a5b2e80;position:relative;z-index:1}#sheet header h2{color:#f0ddb2;text-shadow:0 2px 3px #000}
+#tabs button.on{background:linear-gradient(90deg,#e7a54c40,#e7a54c00);text-shadow:0 1px 2px #000}#tabs button{color:#d6c39c}
+/* Fächer für Gegenstände: vertieft, Messing für das Beste und das Getragene */
+.it,.it:has(.bd){background:url(texturen/u_mulde.webp) 50%/100% 100%;box-shadow:none;border-radius:0}.it.q4,.it.q5,.it.eq,.it.q4:has(.bd),.it.eq:has(.bd){background:url(texturen/u_muldem.webp) 50%/100% 100%}.it.eq::before{left:9%;top:9%}.ps .sl .it,.ps .sl .it:has(.bd){background:url(texturen/u_mulde.webp) 50%/100% 100%}.ps .sl:not(.leer) .it{background:url(texturen/u_muldem.webp) 50%/100% 100%}
+.it:has(.bd){padding:6px}.it em{right:8px;bottom:6px}button.it.sel{outline-offset:2px}
+/* Pergament */
+.perg,#sheet[data-bogen=log] #det,.blatt{background:radial-gradient(120% 100% at 50% 40%,#0000 50%,#4a2c1266),var(--haut);border:1px solid #2a1c11;border-image:none;box-shadow:0 0 0 1px #0b0a09,inset 0 0 26px #6b43204d}#sheet[data-bogen=log] #det{padding:14px 18px 12px}
+/* Tasten im Kampf: Ring aus Eisen, die Tränke sind gefüllte Gläser in Messing */
+#mb,#pad .k{background:url(texturen/u_t_eisen.webp) 50%/100% 100%;box-shadow:none}#pad .k:active,#pad .k.on,#mb:active{background:url(texturen/u_t_eisen.webp) 50%/100% 100%;filter:brightness(1.7)}
+#pad #bA{box-shadow:none}.arm #bA{background:url(texturen/u_t_messing.webp) 50%/100% 100%!important;box-shadow:none!important}#pad #bA:active,#pad #bA.beat{background:url(texturen/u_t_messing.webp) 50%/100% 100%!important;filter:brightness(1.45)}
+#pad #bP{background:url(texturen/u_t_rot.webp) 50%/100% 100%;box-shadow:none}#pad #bQ{background:url(texturen/u_t_blau.webp) 50%/100% 100%;box-shadow:none}#pad #bE{background:url(texturen/u_t_braun.webp) 50%/100% 100%;box-shadow:none}#pad #bP.nix,#pad #bQ.nix,#pad #bE.nix{background:url(texturen/u_t_eisen.webp) 50%/100% 100%;box-shadow:none}
+/* kleine Karte: geschmiedeter Ring mit zwölf Kerben */
+#mini::after{content:"";position:absolute;inset:-7px;background:url(texturen/u_ring.webp) 50%/100% 100%;pointer-events:none}#mini #mring{opacity:0}#mnord,#mziel,.mz2,#meig{z-index:2}
+/* Leben und Mana in Eisen gefasst */
+.bz{position:relative}#bars{gap:11px;left:calc(var(--l) + 22px)}#bars .bz .bar{box-shadow:none;background:#0a0908;border-radius:0}.bz::before{content:"";position:absolute;z-index:2;left:-15px;top:50%;height:30px;margin-top:-15px;width:calc(var(--bw) + 30px);border:0 solid transparent;border-width:0 18px;border-image:url(texturen/u_leiste.webp) 0 40 fill/0 18px stretch;pointer-events:none}.bz:has(.m)::before{width:calc(var(--mw) + 24px);left:-12px;height:21px;margin-top:-10.5px;border-width:0 13px;border-image-width:0 13px}#bars .bz em{margin-left:13px}#bars .bz:has(.m) em{margin-left:9px}#xpz{margin-top:2px}
+/* Meldung zu einem Auftrag trägt das Siegel des Zählers */
+.mld.gr{border-left:0;padding-left:4px;background:linear-gradient(90deg,#14100de0 50%,#14100d00)}.mld.gr>svg{display:none}.mld.gr::before{content:"";flex:none;width:38px;height:38px;margin:-2px 0 -4px;background:url(texturen/u_siegel.webp) 50%/contain no-repeat;filter:drop-shadow(0 2px 3px #000)}
+#big[data-k=tod]::before,#big[data-k=kap]::before{content:"";flex:none;width:92px;height:92px;background:url(texturen/u_siegel.webp) 50%/contain no-repeat;filter:drop-shadow(0 4px 10px #000)}
+#toast{border:10px solid transparent;border-image:url(texturen/u_knopf.webp) 30 fill/10px stretch;background:none;box-shadow:none;border-radius:0;padding:2px 12px}
+@media (orientation:portrait){:root{--bw:148px;--mw:116px}}@media (orientation:landscape) and (max-width:760px){:root{--bw:122px;--mw:96px}}
+</style>
 <div id="fg"></div><div id="fps" class="hid"></div><div id="wl" class="hid"><div><h2 id="wn"></h2><div class="fr"></div><p id="wt"></p><div class="wb"><i id="wp"></i></div></div></div><div id="tip" class="hid"></div>
 <div id="talk" class="hid"><div id="th"><i id="tc"></i><div><h3 id="tn"></h3><small id="ts"></small></div></div><p id="tt"></p><div id="opts"></div></div>
 <div id="sheet" class="hid"><nav id="tabs"></nav><header><h2 id="st"></h2><span class="g" id="sg"></span><button id="fs" aria-label="Vollbild"></button><button id="x" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header><div id="body"></div><div id="det"></div></div>
 <div id="big" class="hid"></div><div id="fade"></div>
-<script src="netz.js"></script><script src="engine.js"></script>
+<script src="netz.js"></script><script src="engine.js"></script><script src="safari.js"></script>
 <script src="foto.js"></script><script src="world.js"></script><script src="davidnetz.js"></script>
 <script src="david.js"></script>
-<script src="actors.js"></script><script src="kleid.js"></script><script src="haende.js"></script>
+<script src="actors.js"></script><script src="kleid.js"></script><script src="kleidstand.js"></script><script src="haende.js"></script>
 <script src="bewdaten.js"></script><script src="bewdaten2.js"></script>
 <script src="bewegung.js"></script>
 <script src="sturz.js"></script><script src="sturz4.js"></script><script src="data.js"></script><script src="content.js"></script><script src="sued.js"></script><script src="kueste.js"></script><script src="tiefe.js"></script><script src="wende.js"></script><script src="waffen.js"></script><script src="waffenfoto.js"></script><script src="beute.js"></script><script src="gold.js"></script><script src="rang.js"></script><script src="schatten.js"></script>
-<script src="hades.js"></script><script src="game.js"></script><script src="kampf.js"></script><script src="blut.js"></script><script src="epos.js"></script><script src="ereignis.js"></script><script src="baukasten.js"></script><script src="hochland.js"></script><script src="stadtbild.js"></script><script src="schreck.js"></script><script src="grauen.js"></script>
+<script src="hades.js"></script><script src="game.js"></script><script src="kampf.js"></script><script src="blut.js"></script><script src="epos.js"></script><script src="ereignis.js"></script><script src="baukasten.js"></script><script src="hochland.js"></script><script src="festliste.js"></script><script src="fest.js"></script><script src="stadtbild.js"></script><script src="schreck.js"></script><script src="grauen.js"></script>
 <script src="wund.js"></script>
 <script src="auftakt.js"></script><script src="anfang.js"></script><script src="kerker.js"></script>
 <script src="klug.js"></script>
@@ -237,8 +270,8 @@ select,textarea{background:#121110;border:1px solid #6d6454;border-radius:3px;mi
 <script src="kloster.js"></script><script src="szene.js"></script><script src="kessler.js"></script><script src="tore.js"></script><script src="zeichen.js"></script><script src="mass.js"></script><script src="akte.js"></script><script src="meister.js"></script><script src="kunde.js"></script><script src="music.js"></script>
 <script src="musik.js"></script><script src="klang.js"></script><script src="audio.js"></script>
 <script src="klangtab.js"></script><script src="klangtab2.js"></script>
-<script src="geraeusch.js"></script><script src="stimme.js"></script><script src="gore.js"></script><script src="leben.js"></script><script src="haltung.js"></script><script src="mimik.js"></script><script src="wucht.js"></script><script src="zauber.js"></script><script src="werte.js"></script><script src="herrentexte.js"></script><script src="herren.js"></script><script src="questhilf.js"></script><script src="qstfriedhof.js"></script><script src="qstklein.js"></script><script src="leute.js"></script><script src="masken.js"></script><script src="schmiede.js"></script><script src="ziel.js"></script>
-<script src="sichern.js"></script><script src="dinge.js"></script><script src="ui.js"></script><script src="puppe.js"></script>
+<script src="geraeusch.js"></script><script src="stimme.js"></script><script src="gore.js"></script><script src="leben.js"></script><script src="haltung.js"></script><script src="nachschwung.js"></script><script src="mimik.js"></script><script src="wucht.js"></script><script src="zauber.js"></script><script src="werte.js"></script><script src="herrentexte.js"></script><script src="herren.js"></script><script src="questhilf.js"></script><script src="qstfriedhof.js"></script><script src="qstklein.js"></script><script src="qstsuppe.js"></script><script src="leute.js"></script><script src="ruestklang.js"></script><script src="masken.js"></script><script src="schmiede.js"></script><script src="ziel.js"></script>
+<script src="sichern.js"></script><script src="dinge.js"></script><script src="beutelbilder.js"></script><script src="ui.js"></script><script src="puppe.js"></script>
 <script src="auftrag.js"></script>
 </body>
 </html>
