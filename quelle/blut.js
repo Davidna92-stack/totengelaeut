@@ -78,10 +78,10 @@ const haerte = (m, i) => { if (!m || m.peace || m.tame) return 1; const b = MON[
 /* ---------- Kein Hieb beendet einen Kampf ---------- */
 /* Höchster Anteil am vollen Leben, den ein einzelner Treffer nehmen kann. Wer taumelt, ist verwundbarer; ein Todesstoß dagegen darf sitzen. */
 const deckel = (t, o) => {
-  const m = t.m || {}; if (m.peace || m.tame || globalThis.TESTTOD) return 1e9; const l = G.lvlOf(t); let k = m.boss ? l < 6 ? .07 : .05 : m.big ? .13 : m.elite ? .19 : l <= 1 ? .52 : l <= 3 ? .36 : .27; if (o.heavy) k *= 1.45; if (o.crit) k *= 1.2; if (o.magic) k *= 1.15; if (o.stoss) k *= m.boss ? 1.6 : 2.1; if (o.schleich) k = Math.max(k, m.boss ? .14 : .66); return Math.ceil(t.hpMax * Math.min(k, m.boss ? .2 : .92));
+  const m = t.m || {}; if (m.peace || m.tame || globalThis.TESTTOD) return 1e9; const l = G.lvlOf(t); let k = m.boss ? l < 6 ? .07 : .05 : m.big ? .13 : m.elite ? .19 : l <= 1 ? .52 : l <= 3 ? .36 : .27; if (o.heavy) k *= 1.45; if (o.crit) k *= 1.2; if (o.magic) k *= 1.15; if (o.stoss) k *= m.boss ? 1.6 : 2.1; if (o.schleich) k = Math.max(k, m.boss ? .14 : .66); if (!o.stoss && !o.schleich && l > 3) k = Math.min(k, m.boss ? .125 : .36); return Math.ceil(t.hpMax * Math.min(k, m.boss ? .2 : .92));
 };
 /* Und umgekehrt: Aus voller Gesundheit stirbt man nicht an einem einzigen Schlag, ausser auf »Gnadenlos« */
-const schonung = (t, src) => (G.opt.hart ?? 1) > 1 ? 1e9 : Math.ceil(t.hpMax * (src && src.m && src.m.boss ? .72 : .56));
+const schonung = (t, src) => globalThis.TESTTOD ? 1e9 : Math.ceil(t.hpMax * Werte.grenze(t, src));
 
 /* Auch wer kein Ungeheuer ist, lässt sich nicht im Vorbeigehen umwerfen */
 G.wappnen = a => { if (a.gewappnet) return; a.gewappnet = 1; const l = G.lvlOf({ hpMax: a.npc.hp, at0: a.npc.at }), r = Stufen.rahmen(a.x, a.z, a.zone), s = r ? Math.max(l, Math.min(r[1], G.p.lvl)) : l; if (s <= l) return; const q = a.hp / a.hpMax; a.hpMax = Math.round(a.npc.hp * Math.pow((s + 3) / (l + 3), 1.25)); a.hp = Math.max(1, Math.round(a.hpMax * q)); a.at0 = Math.round(a.npc.at * (s + 4) / (l + 4)); a.ar = Math.round((a.npc.g ? 30 : 8) * (s + 3) / (l + 3)); };

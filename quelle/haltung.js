@@ -65,7 +65,7 @@ const Halt = {
     }
     const m = new Float32Array(M[9]); A.tr(m, .004, -.078, .008); A.rx(m, P[J.wx]); A.rz(m, P[J.wz]); if (wA > .01) {
       const g0 = [m[9], m[10], m[11]], d0 = this.ein([m[3], m[4], m[5]]), oben = u < .68 && big, wx = this.griff(M, 7, S, this.mix(g0, g, wA), this.ein(this.mix(d0, d, wA)), -1, R(B, -.55, oben ? .55 : -.80, -.25)); A.copy(m, M[9]); A.tr(m, .004, -.078, .008); A.rx(m, wx); }
-    /* zweite Hand am Griff */ if ((big || k === 0) && u > .75) { const w2 = (sw ? 1 : (1 - r) * (1 - smooth(.15, .6, a.lok || 0))) * smooth(.78, 1, u); a.zw2 = lerp(a.zw2 ?? w2, w2, 1 - Math.exp(-h * 14)); if (a.zw2 > .02) { const t = A.pt(m, 0, a.weapon === 'w_staff' ? -.28 : -.165, 0), p0 = A.pt(M[6], 0, -.078, 0), D = this.ein([m[3], m[4], m[5]]), q = this.mix(p0, t, a.zw2), H = M[4], l = Math.hypot(q[0] - H[9], q[1] - H[10], q[2] - H[11]) / S; if (l < .74) this.griff(M, 4, S, q, D, 1, R(B, .62, -.74, -.12)); } } else a.zw2 = 0;
+    /* zweite Hand am Griff */ if ((big || k === 0) && u > .75) { const w2 = (sw ? 1 : (1 - r) * (1 - smooth(.15, .6, a.lok || 0))) * smooth(.78, 1, u); a.zw2 = lerp(a.zw2 ?? w2, w2, 1 - Math.exp(-h * 14)); if (a.zw2 > .02) { const t = A.pt(m, 0, /^w_staff/.test(a.weapon) ? -.28 : -.165, 0), p0 = A.pt(M[6], 0, -.078, 0), D = this.ein([m[3], m[4], m[5]]), q = this.mix(p0, t, a.zw2), H = M[4], l = Math.hypot(q[0] - H[9], q[1] - H[10], q[2] - H[11]) / S; if (l < .74) this.griff(M, 4, S, q, D, 1, R(B, .62, -.74, -.12)); } } else a.zw2 = 0;
     return u > .36 ? m : null;
   },
   /* Oberkörper dreht beim Ziehen mit */

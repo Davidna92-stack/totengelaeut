@@ -31,7 +31,7 @@ Epos.stoss = () => {
 Epos.treffer = (s, zweit) => {
   const a = s.a, p = G.p, n = zweit ? s.n - s.h : Math.min(s.n * .45, Math.max(0, a.hp - 1)); s.h += n; const h = a.y + (a.rig === 'human' ? 1.15 : .6) * (a.look.scale || 1), x = lerp(a.x, p.x, .25), z = lerp(a.z, p.z, .25);
   if (zweit) { a.open = 0; a.bruch = 0; a.stun = .7; a.spiess = null; a.cd = 1.3; const k = a.m && a.m.big ? .6 : a.m && a.m.boss ? 2.6 : 6.2; a.fw = [-Math.sin(s.w) * k, -Math.cos(s.w) * k, .26]; }
-  hurt(a, 9, p, { crit: 1, heavy: 1, stoss: 1, epos: Math.max(1, n) }); G.slow = Math.max(G.slow || 0, zweit ? .16 : .20); G.shake = Math.max(G.shake, zweit ? .34 : .22); G.punch = zweit ? 1.8 : 1.2; UI.vib(zweit ? [20, 30, 40] : 35); AU.play(zweit ? 'hitbone' : 'hit', 1); AU.play('thud', .8); G.flash(x, h, z, [2.6, .7, .4], 6, .16); G.star(x, h, z, [3.4, 1.6, 1.0], zweit ? .9 : .6, .14); if (zweit && a.hp > 0 && a.m && a.m.snd) AU.mon(a.m.snd, 1);
+  hurt(a, 9, p, { crit: 1, heavy: 1, stoss: 1, epos: Math.max(1, n) }); G.slow = Math.max(G.slow || 0, zweit ? .16 : .20); G.shake = Math.max(G.shake, zweit ? .34 : .22); G.punch = zweit ? 1.8 : 1.2; UI.vib(zweit ? [20, 30, 40] : 35); AU.play(zweit ? 'hitbone' : 'hit', 1); AU.play('thud', .8); G.flash(x, h, z, [2.6, .7, .4], 6, .16); G.star(x, h, z, [2.6, 1.2, .8], zweit ? .42 : .30, .11); if (zweit && a.hp > 0 && a.m && a.m.snd) AU.mon(a.m.snd, 1);
 };
 Epos.tick = dt => {
   const p = G.p, s = p.stich, a = s.a, v = s.t; p.clock += dt; p.flash = Math.max(0, (p.flash || 0) - dt * 5); p.hitT = 0; p.iframe = Math.max(p.iframe || 0, .3); p.fw = null; p.edge = Math.max(0, (p.edge || 0) - dt); if (p.rast > 0) p.rast -= dt; if (!G.actors.includes(a) || a.zone !== G.zone) { p.stich = null; return; }

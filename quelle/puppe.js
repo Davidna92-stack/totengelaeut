@@ -9,7 +9,7 @@ const Puppe = {
     return this.m = b.build();
   },
   bild(dt) {
-    const f = $('pup'), p = G.p; if (!f || !p) return; const r = f.getBoundingClientRect(), W = innerWidth, H = innerHeight; if (r.width < 40 || r.height < 40) return; this.dreh = lerp(this.dreh, this.ziel, 1 - Math.exp(-dt * 9));
+    const f = $('pup'), p = G.p; if (!f || !p) return; const r = f.getBoundingClientRect(), W = GLX.vw || innerWidth, H = GLX.vh || innerHeight; if (r.width < 40 || r.height < 40) return; this.dreh = lerp(this.dreh, this.ziel, 1 - Math.exp(-dt * 9));
     const c = G.cam, alt = { ...c }, o = { x: p.x, y: p.y, z: p.z, yaw: p.yaw, act: p.act, drawn: p.drawn, spd: p.spd, v: p.v, near: p.near, atk: p.atk, zone: p.zone, lean: p.lean, bank: p.bank, hitT: p.hitT, flash: p.flash }, m = G.mode;
     Object.assign(p, { yaw: this.dreh, act: 'idle', spd: 0, v: 0, near: true, atk: null, lean: 0, bank: 0, hitT: 0, flash: 0, drawn: 0 }); p.clock = (p.clock || 0) + dt;
     /* Kamera so legen, dass er mitten im Fenster steht und vom Scheitel bis zu den Stiefeln hineinpasst */

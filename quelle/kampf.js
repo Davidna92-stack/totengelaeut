@@ -196,7 +196,7 @@ function mon(a, dt) {
   if (a.frozen > 0) { a.frozen -= dt; a.clock -= dt; if (Math.random() < .3) G.part({ x: a.x + rnd(-.5, .5), y: a.y + rnd(1.5), z: a.z + rnd(-.5, .5), vx: 0, vy: .2, vz: 0, s: .08, r: .5, g: .9, b: 1.4, life: .5 }); }
   if (G.t - (a.pzT || -9) > 1.6) a.pz = Math.max(0, (a.pz || 0) - dt * 14); /* Wer nachsetzt, hält die Haltung unten; wer sich Zeit lässt, fängt von vorn an */ a.open = Math.max(0, (a.open || 0) - dt); a.guard = Math.max(0, (a.guard || 0) - dt);
   if (a.stun > 0) { a.stun -= dt; a.spd *= .8; a.sturm = null; if (a.rig === 'human' && !a.frozen) a.act = a.open > 0 ? 'stagger' : 'hit'; else if (a.rig === 'quad') a.act = 'idle'; return boden(a, dt); } if (m.peace) return tame(a, dt, d);
-  const night = G.time > 21 || G.time < 5.5, pd = p.hp > 0 && G.zone === a.zone ? d : 999, quiet = p.spd < 2.2 ? tal('schl') ? .3 : .6 : 1, zomb = m.look.zomb, voll = m.si * (m.boss ? .85 : .62) * quiet, nah = Math.max(2.6, voll * .55), sieht = merkt(a, quiet), zu = pd < 40 && andrer(a);
+  const night = G.time > 21 || G.time < 5.5, pd = p.hp > 0 && G.zone === a.zone ? d : 999, quiet = (p.spd < 2.2 ? tal('schl') ? .3 : .6 : 1) * Werte.leise(), zomb = m.look.zomb, voll = m.si * (m.boss ? .85 : .62) * quiet, nah = Math.max(2.6, voll * .55), sieht = merkt(a, quiet), zu = pd < 40 && andrer(a);
   if (a.st === 'idle' || a.st === 'sleep') {
     a.wait -= dt; a.drawn = a.weapon && !m.hum ? 1 : 0; const sl = night && !m.dead && a.zone === 'world' && !m.pack;
     if (sl) { a.st = 'sleep'; a.spd = 0; a.act = m.rig === 'human' ? 'ground' : 'sleep'; }
