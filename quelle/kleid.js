@@ -15,22 +15,29 @@ const KLEID = {
   hol(n, klein) {
     let s = this.S.get(n); if (s) { s.t = G.t || 0; return s.da ? s : null; } if (this.warm || GLX.TROCKEN || location.protocol === 'file:' && !window.KLEIDPFAD || (this.fehl[n] || 0) > (G.t || 0)) return null;
     s = { name: n, da: 0, t: G.t || 0, kl: klein ? 1 : 0 }; this.S.set(n, s); const pf = window.KLEIDPFAD || this.pf, gl = GLX.gl; (async () => {
-      const [d, a, b] = await Promise.all([NETZ.hol(`${pf}r_${n}.bin`), ...['a', 'b'].map(k => this.bild(pf, n, k, klein))]);
+      /* neue Sätze (echte Modelle) gibt es verdichtet: ein Zehntel Speicher, kein Auspacken, volle Schärfe auch in der Ferne */ const as = this.NEU.test(n) && this.kannAstc(); if (as) { s.as = 1; s.kl = 0; }
+      const [d, a, b] = await Promise.all([NETZ.hol(`${pf}r_${n}.bin`), ...(as ? [NETZ.hol(`${pf}r_${n}.astc`)] : ['a', 'b'].map(k => this.bild(pf, n, k, klein)))]);
       const L = new DataView(d).getUint32(0, true), k = JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, L))); let o = 4 + L; const nimm = (T, l) => { const q = new T(d.slice(o, o + l * T.BYTES_PER_ELEMENT)); o += l * T.BYTES_PER_ELEMENT; o += (4 - o % 4) % 4; return q; };
       Object.assign(s, k, { P: nimm(Int16Array, k.n * 3), U: nimm(Uint16Array, k.n * 2), R: nimm(Uint16Array, k.n), K: nimm(Uint8Array, k.n), A: nimm(Uint8Array, k.n), B: nimm(Uint8Array, k.n * 4), W: nimm(Uint8Array, k.n * 4), I: nimm(Uint16Array, k.t * 3), N: k.nrm ? nimm(Int8Array, k.n * 3) : null, I2: k.t2 ? nimm(Uint16Array, k.t2 * 3) : null });
-      /* n und t der Datei sind Punkte und Dreiecke: Der Name steht deshalb in name, die Zeit wird hier neu gesetzt */ s.name = n; s.t = G.t || 0; s.a = this.tex(a); s.b = this.tex(b); a.close(); b.close(); s.da = 1; for (const [L2] of BODY) if (L2.foto === n && !L2.basis || L2.kopfb === n && !L2.basis) this.Q.push(L2); this.raeum(n);
+      /* n und t der Datei sind Punkte und Dreiecke: Der Name steht deshalb in name, die Zeit wird hier neu gesetzt */ s.name = n; s.t = G.t || 0; if (as) { [s.a, s.b] = this.texAstc(a); } else { s.a = this.tex(a); s.b = this.tex(b); a.close(); b.close(); } s.da = 1; for (const [L2] of BODY) if (L2.foto === n && !L2.basis || L2.kopfb === n && !L2.basis) this.Q.push(L2); this.raeum(n);
     })().catch(e => { console.warn('Kleid', n, e); this.S.delete(n); this.fehl[n] = (G.t || 0) + 45; }); return null;
   },
-  fehl: {}, LG: 90,
+  fehl: {}, LG: 90, NEU: /^(kr|q)/,
+  kannAstc() { if (this.kA === undefined) this.kA = !!(GLX.gl && !GLX.TROCKEN && GLX.gl.getExtension('WEBGL_compressed_texture_astc')); return this.kA; },
+  /* Inhalt siehe bau/atelier/astc.py: Kopfzeile, dann alle Verkleinerungen von Farbe und Relief hintereinander */
+  texAstc(d) {
+    const gl = GLX.gl, L = new DataView(d).getUint32(0, true), k = JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, L))); let o = 4 + L; return k.map(q => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(gl.TEXTURE_2D, t); q.m.forEach(([w, h, n], i) => { gl.compressedTexImage2D(gl.TEXTURE_2D, i, q.f, w, h, 0, new Uint8Array(d, o, n)); o += n; }); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, q.m.length - 1); this.art(t); return t; });
+  },
+  art(t) { const gl = GLX.gl; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); for (const w of ['S', 'T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_WRAP_' + w], gl.CLAMP_TO_EDGE); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); gl.activeTexture(gl.TEXTURE0); },
   /* Leute in der Ferne tragen Bilder in halber Größe, erst in der Nähe kommen die scharfen */
   bild(pf, n, k, klein) { return NETZ.hol(`${pf}r_${n}${k}.webp`, 'blob').then(async q => { const o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; if (!klein) return createImageBitmap(q, o); const w = (n[0] === 'k' ? 512 : 512) / (k === 'a' ? 1 : 2); return createImageBitmap(q, { ...o, resizeWidth: w, resizeHeight: n[0] === 'k' ? w / 2 : w, resizeQuality: 'medium' }).catch(() => createImageBitmap(q, o)); }); },
   wz: 0, wechsel(s, klein) {
-    if (s.lw || !s.da || s.weg || !!s.kl === !!klein || this.wz > 1 || performance.now() < (s.lz || 0)) return; s.lw = 1; this.wz++; const pf = window.KLEIDPFAD || this.pf, gl = GLX.gl;
+    if (s.as || s.lw || !s.da || s.weg || !!s.kl === !!klein || this.wz > 1 || performance.now() < (s.lz || 0)) return; s.lw = 1; this.wz++; const pf = window.KLEIDPFAD || this.pf, gl = GLX.gl;
     /* erst ist das Neue ganz fertig, dann geht das Alte; zwischen beiden Bildern eine kleine Pause, damit nichts ruckt */
     Promise.all(['a', 'b'].map(k => this.bild(pf, s.name, k, klein))).then(async ([a, b]) => { const na = this.tex(a); a.close(); await NETZ.warte(35); const nb = this.tex(b); b.close(); if (s.weg) { gl.deleteTexture(na); gl.deleteTexture(nb); return; } const oa = s.a, ob = s.b; s.a = na; s.b = nb; s.kl = klein ? 1 : 0; gl.deleteTexture(oa); gl.deleteTexture(ob); })
       .catch(() => { s.lz = performance.now() + 20000; }).then(() => { s.lw = 0; this.wz--; });
   },
-  mb: s => (s.kopf ? 3.5 : 7) * (s.kl ? .25 : 1),
+  mb: s => s.as ? s.kopf ? 1.7 : 3.6 : (s.kopf ? s.rb ? 14 : 3.5 : 7) * (s.kl ? .25 : 1),
   /* unterwegs, aber noch nicht da: so lange zeichnet man in der Ferne lieber niemanden als erst jemand anderen */
   wartet(L) { const w = n => { if (!n) return 0; const s = this.S.get(n); return s ? !s.da : !((this.fehl[n] || 0) > (G.t || 0)); }; return !this.warm && !GLX.TROCKEN && location.protocol !== 'file:' && (w(L.foto) || w(L.kopfb)); },
   tex(q) { const gl = GLX.gl; const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, q); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); for (const w of ['S', 'T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_WRAP_' + w], gl.CLAMP_TO_EDGE); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); gl.activeTexture(gl.TEXTURE0); return t; },

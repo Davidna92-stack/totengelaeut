@@ -3,19 +3,19 @@
    Lädt nach auftakt.js. Zustände für mon: 'suche' (a.su) und 'hilfe' (a.hi). */
 const Klug = {
   RUF: {
-    weg: ['Wo ist er hin?', 'Eben war er noch da.', 'Komm raus. Ich tue dir nichts. Ehrlich.', 'Er kann nicht weit sein.'], da: ['Da ist er!', 'Hab ich dich.', 'Da drüben!', 'Falsches Versteck.'], auf: ['Weg. Verdammt.', 'Den finden die Wölfe.', 'Vergiss ihn. Zurück.', 'Nichts. Nur der Wind.'],
-    tot: ['Da liegt einer von uns!', 'Er ist noch warm.', 'Wer war das?', 'Nein. Nicht er.'], hilfe: ['Hilfe! Hierher!', 'Allein schaffe ich den nicht!', 'Zu mir! Schnell!'], horch: ['Was war das?', 'Ist da jemand?', 'Hast du das gehört?'], trink: ['Nichts da! Du trinkst nichts!', 'Glaubst du, ich warte?', 'Jetzt!'], kopf: ['Der Anführer ist tot!', 'Er ist gefallen. Lauft!', 'Ohne ihn mache ich das nicht.'],
+    weg: ['Wo ist er hin?', 'Eben war er noch da.', 'Komm raus. Ich tue dir nichts. Ehrlich.', 'Er kann nicht weit sein.'], da: ['Da ist er!', 'Hab ich dich.', 'Da drüben!', 'Schlechtes Versteck, Freund.'], auf: ['Er ist weg. Verdammt.', 'Soll er laufen. Den finden die Wölfe.', 'Er ist mir entwischt. Zurück auf den Posten.', 'Da ist nichts. Das war nur der Wind.'],
+    tot: ['Da liegt einer von uns!', 'Er ist noch warm. Der Mörder kann nicht weit sein.', 'Wer war das?', 'Nein. Den hat jemand umgebracht.'], hilfe: ['Hilfe! Hierher!', 'Allein schaffe ich den nicht!', 'Zu mir! Schnell!'], horch: ['Was war das?', 'Ist da jemand?', 'Hast du das gehört?'], trink: ['Nichts da! Du trinkst nichts!', 'Glaubst du, ich warte, bis du ausgetrunken hast?', 'Jetzt! Er trinkt!'], kopf: ['Der Anführer ist tot!', 'Er ist gefallen. Lauft!', 'Ohne ihn mache ich das nicht.'],
   },
   SATZ: {
     nackt: ['Zieh dir etwas an. Hier wohnen Leute.', 'Wer hat dich denn ausgezogen?', 'Frierst du nicht?', 'Schöne Muskeln. Und jetzt ein Hemd, bitte.', 'Das letzte Hemd verspielt? Kenne ich.', 'So lässt dich hier keiner rein. Na ja. Fast keiner.'],
-    blut: ['Das ist nicht alles deins, oder?', 'Du tropfst.', 'Wasch dich, bevor du hier etwas anfasst.', 'Ich frage lieber nicht, wessen Blut das ist.', 'Bleib weg von mir. Du riechst nach Eisen.', 'Wer war es diesmal?'],
+    blut: ['Das ist nicht alles deins, oder?', 'Du tropfst mir Blut vor die Füße.', 'Wasch dich, bevor du hier etwas anfasst.', 'Ich frage lieber nicht, wessen Blut das ist.', 'Bleib weg von mir. Du riechst nach Eisen.', 'Wessen Blut ist es diesmal?'],
     krank: ['Setz dich hin, bevor du umfällst.', 'Du siehst aus wie der, den sie gestern begraben haben.', 'Iss etwas. Oder stirb woanders.', 'Lass das nähen. Sofort.', 'Bei der Flamme, du kannst kaum stehen.'],
     nacht: ['Um diese Zeit ist nur unterwegs, wer etwas sucht. Oder gesucht wird.', 'Geh schlafen. Nachts zählt hier jemand die Schritte.', 'Hast du das auch gehört?', 'Bleib im Licht.', 'Nachts mache ich die Tür nicht auf. Auch dir nicht.'],
-    sieg: ['Du warst das da draußen? Allein?', 'Die Leute reden über dich. Zum ersten Mal klingt es freundlich.', 'Ich habe gehört, es ist tot. Ich glaube es erst, wenn ich es sehe.', 'Heute schlafen ein paar Leute besser. Deinetwegen.', 'Einer weniger. Wie viele sind es noch?'],
+    sieg: ['Du warst das da draußen? Allein?', 'Die Leute reden über dich. Zum ersten Mal klingt es freundlich.', 'Ich habe gehört, du hast gewonnen. Ich glaube es erst, wenn ich die Leiche sehe.', 'Heute schlafen ein paar Leute besser. Deinetwegen.', 'Einer weniger. Wie viele sind es noch?'],
     ruestung: ['Neue Rüstung? Vor Kurzem hattest du nicht einmal ein Hemd.', 'Das steht dir. Hoffentlich hält es auch.', 'So angezogen grüßen dich plötzlich alle, was?', 'Teures Stück. Wem hast du das abgenommen?', 'Kaum wiederzuerkennen.'],
-    dieb: ['Finger weg von meinen Sachen.', 'Ich zähle meine Löffel, wenn du gehst.', 'Man hört so einiges über deine Hände.', 'Dich behalte ich im Auge.', 'Dieb.'],
+    dieb: ['Finger weg von meinen Sachen.', 'Ich zähle meine Löffel, wenn du gehst.', 'Man hört so einiges über deine Hände.', 'Dich behalte ich im Auge.', 'Dieb! Hier weiß jeder, was du gestohlen hast.'],
     waffe: ['Steck das weg.', 'Nimm die Klinge runter. Langsam.', 'Hier wird nicht gekämpft.', 'Willst du damit jemanden beeindrucken?', 'Ganz ruhig. Ich habe dir nichts getan.'],
-    hades: ['Du bist der, der nach dem Namen fragt.', 'Frag mich nicht. Ich weiß nichts. Von niemandem.', 'Seit du fragst, schläft hier keiner mehr gut.', 'Lass es ruhen. Bitte.', 'Er hört zu, sagen sie. Also sei still.'],
+    hades: ['Du bist der, der überall nach diesem Namen fragt.', 'Frag mich nicht. Ich weiß nichts. Von niemandem.', 'Seit du fragst, schläft hier keiner mehr gut.', 'Lass es ruhen. Bitte.', 'Er hört zu, sagen sie. Also sei still.'],
   },
   GESTE: { sieg: 'gruss', nacht: 'achsel', krank: 'achsel', ruestung: 'gruss' },
   zahl(k) { let h = 11; for (const c of k) h = h * 31 + c.charCodeAt(0) >>> 0; return h; },

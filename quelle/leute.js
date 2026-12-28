@@ -23,7 +23,7 @@ const Menschen = {
 /* Statisten: Tote, Fremde am Weg und Hauptleute, die keinen eigenen Eintrag im Plan haben. Körper und Kopf nach ihrer Nummer, damit sie nach dem Laden gleich aussehen */
 Object.assign(Menschen, {
   M: { leib: 'ar1 ar2 ar3 ar4 la1 la3 st2 st4 ha1 ha4 st1 st3'.split(' '), kopf: 'xa xb xd xe xf xg xh xi xj xk xl km1 km2'.split(' ') }, W: { leib: 'fr1 fr2 fr3 fr4'.split(' '), kopf: 'ya yb yc ye yf yg kf0 kf1'.split(' ') },
-  ENG: { dieb1: 'ar2 xd d d', dieb2: 'la1 xi o d', ta3: 'ha1 xf g d', ta4: 'st3 xj v', ta5: 'la4 -', ta6: 'ha3 km0 g', ta7: 'ar3 xh k d', ta8: 'an4 xi d', ta9: 'la3 - b', ta10: 'st4 xk b d' },
+  ENG: { kutscher: 'st2 km1 k g', dieb1: 'ar2 xd d d', dieb2: 'la1 xi o d', ta3: 'ha1 xf g d', ta4: 'st3 xj v', ta5: 'la4 -', ta6: 'ha3 km0 g', ta7: 'ar3 xh k d', ta8: 'an4 xi d', ta9: 'la3 - b', ta10: 'st4 xk b d' },
   TOD: [.80, .86, .88], FARBE: { ta7: [.30, .22, .19], ta9: [.66, .84, 1.02] },
   /* L: gebautes Aussehen, id: Nummer, o.fahl: Farbe toter Haut */
   kleide(L, id, o = {}) {

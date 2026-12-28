@@ -7,21 +7,21 @@
 
 /* ---------- Rufe im Kampf ---------- */
 const KRUF = {
-  droh: ['Na komm schon!', 'Du blutest ja schon.', 'Den nehm ich mir.', 'Zu langsam, Bürschchen!', 'Deine Stiefel gehören mir.', 'War das schon alles?'],
+  droh: ['Na komm schon!', 'Gleich liegst du da!', 'Der gehört mir!', 'Zu langsam, Bürschchen!', 'Deine Stiefel gehören gleich mir!', 'War das schon alles?'],
   viele: ['Kreist ihn ein!', 'Lasst ihn nicht vorbei!', 'Von hinten! Geht von hinten ran!'],
   gnade: ['Halt! Genug! Ich geb auf!', 'Nicht! Nimm das Gold, nimm alles!', 'Ich hab genug. Lass mich leben!', 'Warte! Meine Mutter wartet mit dem Essen!'],
   dank: ['Das vergess ich dir nicht. Ehrlich nicht.', 'Du siehst mich hier nie wieder.'],
   verrat: ['Dummkopf!', 'Nie den Rücken zudrehen, Junge!'],
   trank: ['Moment … so. Weiter geht es.', 'Einen Schluck noch, dann bist du dran.'],
   eigen: {
-    jorg: ['Brandt hat mir das Gesicht zerschnitten. Dir schneide ich den Rest.', 'Steh still, dann geht es schnell.'],
+    jorg: ['Brandt hat mir das Gesicht zerschnitten. Das gebe ich jetzt an dich weiter.', 'Steh still, dann geht es schnell.'],
     volkmar: ['Man nahm mir mein Land. Ich nehme dir die zwei Ellen, auf denen du stehst.', 'Kämpf, oder knie!'],
     ignaz: ['Asche zu Asche. Du bist schon halb so weit.', 'Das Feuer kennt deinen Namen.'],
     elsterm: ['Hübsche Klinge. Ich nehme sie nachher mit.', 'Du triffst nur meinen Schatten.'],
     pfandleiher: ['Jeder Hieb wird notiert.', 'Du stehst mit deinem Leben in der Kreide.'],
     rott: ['Ich habe Stürme überlebt, die größer waren als du!', 'An den Haken mit ihm!'],
     kerkermeister: ['Bei mir hat noch jeder gesessen.', 'Zelle neun ist frei.'],
-    theodoram: ['Ich habe eine Stadt gehalten. Was hältst du?', 'Knie, und ich mache es kurz.'],
+    theodoram: ['Ich halte eine ganze Stadt zusammen. Was hast du je gehalten?', 'Knie, und ich mache es kurz.'],
     roterritter: ['Endlich einer, der nicht wegläuft.', 'Rot steht dir. Warte es ab.'],
     diebeskoenig: ['Deine Taschen sind schon meine. Jetzt hole ich den Rest.', 'Könige sterben nicht an Leuten wie dir.'],
     fluechtling: ['Warum? Wir wollten nur rein!', 'Hör doch zu, du Narr!', 'Ich will gar nicht kämpfen!'],
@@ -116,7 +116,7 @@ function ansturm(a, dt, d, zu) {
     const v = m.boss ? 10 : 11; if (!s.hit) s.y += clamp(angDiff(s.y, zu), -.75 * dt, .75 * dt) * (d > 1.6 ? 1 : 0); a.yaw = s.y; const wand = s.t > .1 && (World.inside(a.x + Math.sin(s.y) * (a.r + .5), a.y + .7, a.z + Math.cos(s.y) * (a.r + .5), .05) || a.zone === 'world' && World.near(a.x + Math.sin(s.y) * (a.r + .4), a.z + Math.cos(s.y) * (a.r + .4)).some(c => c.tree && Math.hypot(a.x + Math.sin(s.y) * (a.r + .4) - c.x, a.z + Math.cos(s.y) * (a.r + .4) - c.z) < c.r + .15));
     const r = wand ? 0 : move(a, Math.sin(s.y) * v, Math.cos(s.y) * v, dt); a.spd = lerp(a.spd, r, 1 - Math.exp(-dt * 14)); a.act = 'run'; s.w += r * dt; if (Math.random() < dt * 22) G.puff(a.x, a.y + .12, a.z, 1, [.24, .20, .14], .9, { o: .35, s: .2, ds: .7 });
     if (!s.hit && d < .8 && Math.abs(angDiff(a.yaw, zu)) < 1 && Math.abs(p.y - a.y) < 1.5 && !(p.isP && (s.over || (s.over = drunter(a))))) { s.hit = 1; s.L = s.w + 2.4; const h = p.hp; hurt(p, m.at * 1.3, a, { unb: 1 }); if (p.hp < h && p.hp > 0) { p.stag = Math.max(p.stag || 0, .55); p.fw = [Math.sin(s.y) * 8, Math.cos(s.y) * 8, .28]; G.shake = Math.max(G.shake, .32); } }
-    if (s.t > .15 && r < v * .3) { a.sturm = null; a.dran = 0; a.cd = 1.4; a.stun = a.open = m.boss ? 1.8 : 2.3; a.pz = 0; G.shake = Math.max(G.shake, .2); AU.play('slam'); G.puff(a.x + Math.sin(a.yaw) * a.r, a.y + .5, a.z + Math.cos(a.yaw) * a.r, 10, [.25, .2, .14], 1.6, { o: .5, s: .3 }); G.star(a.x, a.y + S, a.z, [3, 2.2, 1], .9, .18); say3(a, 'Angerannt!'); return; }
+    if (s.t > .15 && r < v * .3) { a.sturm = null; a.dran = 0; a.cd = 1.4; a.stun = a.open = m.boss ? 1.8 : 2.3; a.pz = 0; G.shake = Math.max(G.shake, .2); AU.play('slam'); G.puff(a.x + Math.sin(a.yaw) * a.r, a.y + .5, a.z + Math.cos(a.yaw) * a.r, 10, [.25, .2, .14], 1.6, { o: .5, s: .3 }); G.star(a.x, a.y + S, a.z, [3, 2.2, 1], .9, .18); say3(a, 'Festgerannt!'); return; }
     if (s.w > s.L) { s.ph = 2; s.t = 0; if (!s.hit) a.open = 1.25; } return;
   }
   const v = Math.max(0, 6 - s.t * 9); if (v > .2) move(a, Math.sin(a.yaw) * v, Math.cos(a.yaw) * v, dt); a.spd = v; a.act = v > 2.6 ? 'run' : v > .4 ? 'walk' : 'idle'; if (s.t > (s.hit ? .7 : 1.15)) { a.sturm = null; a.dran = 0; a.cd = rnd(.9, 1.9); a.kw = undefined; }
@@ -176,7 +176,7 @@ function wiederAuf(t, src, o) {
   const m = t.m; if (!t.mon || !m.dead || m.boss || m.big || t.rig !== 'human' || t.wauf || o.heavy || o.magic || o.crit || !src || !src.isP || G.p.lvl < 3 || Math.random() > .28) return false;
   t.wauf = 1; t.hp = 1; t.st = 'liegt'; t.lt = rnd(2.8, 4.2); t.act = 'dead'; t.dv = pick([0, 2, 3]); t.atk = null; t.guard = t.stun = t.open = t.dran = t.rueck = 0; AU.play('fall'); return true;
 }
-function liegen(a, dt) { a.lt -= dt; a.act = 'dead'; a.spd = 0; a.guard = 0; if (a.lt < 1.1 && !a.lw2) { a.lw2 = 1; say3(a, 'Regt sich noch'); AU.mon(a.m.snd, .5); } if (a.lt < 1.1 && Math.random() < dt * 14) a.imp = [rnd(-3, 3), rnd(-3, 3), rnd(-2, 2)]; if (a.lt <= 0) { a.st = 'chase'; a.foe = 1; a.hp = Math.round(a.hpMax * .4); a.cd = .8; a.act = 'zidle'; a.dkT = 0; AU.mon(a.m.snd, 1); G.ring(a.x, a.y + .3, a.z, [.4, 1.2, 1], .3, 6, .4); G.burst(a.x, a.y + .4, a.z, 22, [.3, .9, .7], 2, { gr: -1 }); } boden(a, dt); }
+function liegen(a, dt) { a.lt -= dt; a.act = 'dead'; a.spd = 0; a.guard = 0; if (a.lt < 1.1 && !a.lw2) { a.lw2 = 1; say3(a, 'Steht wieder auf!'); AU.mon(a.m.snd, .5); } if (a.lt < 1.1 && Math.random() < dt * 14) a.imp = [rnd(-3, 3), rnd(-3, 3), rnd(-2, 2)]; if (a.lt <= 0) { a.st = 'chase'; a.foe = 1; a.hp = Math.round(a.hpMax * .4); a.cd = .8; a.act = 'zidle'; a.dkT = 0; AU.mon(a.m.snd, 1); G.ring(a.x, a.y + .3, a.z, [.4, 1.2, 1], .3, 6, .4); G.burst(a.x, a.y + .4, a.z, 22, [.3, .9, .7], 2, { gr: -1 }); } boden(a, dt); }
 const boden = (a, dt) => { const g = World.ground(a.x, a.z, a.y); a.y = lerp(a.y, g, 1 - Math.exp(-dt * 12)); if (a.zone === 'world') { const w = waterAt(a.x, a.z); if (w - g > 1.1) a.y = Math.max(a.y, w - (a.m && a.m.dead ? 1.1 : .55)); } };
 /* Rückstoß: [vx, vz, Dauer] klingt gleichmäßig aus */
 const stossWeg = (a, dt) => { const f = a.fw; if (!f) return; const t = Math.min(dt, f[2]), k = clamp(f[2] / .25, .2, 1); move(a, f[0] * k, f[1] * k, t); f[2] -= dt; if (f[2] <= 0) a.fw = null; };
@@ -205,7 +205,7 @@ function mon(a, dt) {
   }
   else if (a.st === 'alert') { // Drohen: Wer jetzt zurückweicht, wird in Ruhe gelassen
     a.al += dt; a.spd *= .8; turn(a, Math.atan2(p.x - a.x, p.z - a.z), 5, dt); a.drawn = a.weapon ? 1 : 0; a.act = zomb ? 'zidle' : m.rig === 'human' && a.weapon ? 'fight' : m.rig === 'quad' ? 'droh' : 'idle'; if (m.rig === 'quad' && a.al > 1.1 && !a.kn2) { a.kn2 = 1; AU.mon(m.snd, .8); }
-    if (m.hum && a.al > .2 && !a.warn) { a.warn = 1; G.say(a, a.k === 'jorg' ? 'Brandt schickt Botenjungen? Dann bring ihm das zurück.' : pick(['Halt! Das ist unser Weg.', 'Falsches Lager, Bürschchen.', 'Noch ein Schritt, und du bleibst hier.'])); } if (zu) a.al = Math.min(a.al, 1.6); if (zu ? pd < Math.min(nah, 3.4) : pd < nah || a.al > (m.rig === 'quad' ? 3.2 : 2.6) && pd < voll * 1.1) { a.kn2 = 0; wake(a); AU.mon(m.snd, .8); } else if (pd > voll * 1.35 + (zu ? 3 : 0)) { a.kn2 = 0; a.st = 'idle'; a.wait = rnd(1, 3); }
+    if (m.hum && a.al > .2 && !a.warn) { a.warn = 1; G.say(a, a.k === 'jorg' ? 'Brandt schickt mir einen Botenjungen? Dann nimm ihm das hier mit zurück!' : pick(['Halt! Hier kommst du nicht weiter.', 'Falscher Weg, Bürschchen.', 'Noch ein Schritt, und du bleibst für immer hier.'])); } if (zu) a.al = Math.min(a.al, 1.6); if (zu ? pd < Math.min(nah, 3.4) : pd < nah || a.al > (m.rig === 'quad' ? 3.2 : 2.6) && pd < voll * 1.1) { a.kn2 = 0; wake(a); AU.mon(m.snd, .8); } else if (pd > voll * 1.35 + (zu ? 3 : 0)) { a.kn2 = 0; a.st = 'idle'; a.wait = rnd(1, 3); }
   }
   else if (a.st === 'chase') {
     if (m.boss && !a.ph2 && a.hp < a.hpMax * .5 && a.hp > 0) { a.sturm = null; G.phase2(a); return; }

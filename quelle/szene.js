@@ -26,7 +26,7 @@ const Szene = {
       /* Hieb oder andere einmalige Bewegung */
       hieb(a, act, dauer = 1) { const z = a.szene; z.act = act; a.at = 0; z.dauer = dauer; return () => !z.dauer; },
       /* Kamera: von/nach örtlich, blick/bis Punkt oder Figur, t Sekunden */
-      kamera(k) { const P = q => q && (Array.isArray(q) ? w(...q) : q); s.kam = { von: P(k.von), nach: P(k.nach) || P(k.von), blick: P(k.blick), bis: P(k.bis) || P(k.blick), hoch: k.hoch ?? 1.5, t: 0, T: k.t || 4, wack: k.wack ?? .012 }; G.jump = 1; },
+      kamera(k) { /* an: die Kamera fährt mit diesem Ding mit, Angaben dann in seinem Raum */ const P = q => q && (Array.isArray(q) && !k.an ? w(...q) : q); s.kam = { von: P(k.von), nach: P(k.nach) || P(k.von), blick: P(k.blick), bis: P(k.bis) || P(k.blick), hoch: k.hoch ?? 1.5, an: k.an, t: 0, T: k.t || 4, wack: k.wack ?? .012 }; G.jump = 1; },
       warte: n => { let t = 0; return dt => (t += dt) >= n; },
       sagt(k, text, o = {}) {
         const held = k === 'held', a = held ? p : typeof k === 'string' ? G.npc[k] : k, key = held ? 'held' : a ? a.k : k, look = a && a.look; let fertig = 0, t = 0; const n = Math.max(1.5, 1 + text.length * .062); s.untertitel(o.n ?? (held ? 'David' : a && a.n || ''), text); if (a) a.speaking = 1;
@@ -47,11 +47,11 @@ const Szene = {
     if (G.mode === 'talk') UI.closeTalk(); VO.stop(); G.mode = 'cut'; G.fight = 0; p.vx = p.vz = 0; if (p.drawn) p.drawn = 0; Object.assign(s.held, { x: p.x, z: p.z, y: p.y, yaw: p.yaw }); s.gen = f(s); G.cut = dt => this.schritt(dt); UI.letterbox && UI.letterbox(1); const E = this.oberfl(); if (E) { E.e.classList.remove('hid'); E.w.classList.remove('zg'); E.sw.style.transitionDuration = '0s'; E.sw.style.opacity = 0; } return 1;
   },
   schritt(dt) {
-    const s = this.an; if (!s) return; s.t += dt; const p = G.p, c = G.cam, h = s.held;
+    const s = this.an; if (!s) return; s.t += dt; const p = G.p, c = G.cam, h = s.held; if (s.takt && !s.fertig) s.takt(dt);
     for (let n = 0; n < 40 && !s.fertig; n++) { if (s.halt) { if (!s.halt(dt)) break; s.halt = null; } let r; try { r = s.gen.next(); } catch (e) { console.error('Szene', e); s.fertig = 1; break; } if (r.done) { s.fertig = 1; break; } s.halt = typeof r.value === 'function' ? r.value : null; if (s.halt) { dt = 0; break; } }
     if (h.ziel) { const dx = h.ziel.x - h.x, dz = h.ziel.z - h.z, d = Math.hypot(dx, dz), v = Math.min(d, h.ziel.v * dt); if (d < .06) { h.ziel = null; p.spd = 0; h.act = h.nach || 'idle'; } else { h.x += dx / d * v; h.z += dz / d * v; h.yaw = Math.atan2(dx, dz); p.spd = h.ziel.v; h.act = 'walk'; p.vx = dx / d * h.ziel.v; p.vz = dz / d * h.ziel.v; } } else { p.vx = p.vz = 0; p.spd = 0; }
     p.x = h.x; p.z = h.z; p.y = h.y; p.yaw += clamp(angDiff(p.yaw, h.yaw), -5 * dt, 5 * dt) || 0; p.act = h.act; p.zone = s.zone;
-    const k = s.kam; if (k) { k.t += dt; const u = clamp(k.t / k.T, 0, 1), e = u * u * (3 - 2 * u), q = (a, b, i) => { const A = Array.isArray(a) ? a[i] : [a.x, a.y + k.hoch, a.z][i], B = Array.isArray(b) ? b[i] : [b.x, b.y + k.hoch, b.z][i]; return A + (B - A) * e; }, W = k.wack; c.x = q(k.von, k.nach, 0) + Math.sin(s.t * .9) * W; c.y = q(k.von, k.nach, 1) + Math.sin(s.t * 1.3 + 1) * W; c.z = q(k.von, k.nach, 2) + Math.cos(s.t * .8) * W; c.tx = q(k.blick, k.bis, 0) + Math.sin(s.t * .7 + 2) * W; c.ty = q(k.blick, k.bis, 1) + Math.sin(s.t * 1.1) * W; c.tz = q(k.blick, k.bis, 2); if (G.shake) { c.x += rnd(-1, 1) * G.shake * .06; c.y += rnd(-1, 1) * G.shake * .06; } }
+    const k = s.kam; if (k) { k.t += dt; const u = clamp(k.t / k.T, 0, 1), e = u * u * (3 - 2 * u), q = (a, b, i) => { const A = Array.isArray(a) ? a[i] : [a.x, a.y + k.hoch, a.z][i], B = Array.isArray(b) ? b[i] : [b.x, b.y + k.hoch, b.z][i]; return A + (B - A) * e; }, W = k.wack; c.x = q(k.von, k.nach, 0) + Math.sin(s.t * .9) * W; c.y = q(k.von, k.nach, 1) + Math.sin(s.t * 1.3 + 1) * W; c.z = q(k.von, k.nach, 2) + Math.cos(s.t * .8) * W; c.tx = q(k.blick, k.bis, 0) + Math.sin(s.t * .7 + 2) * W; c.ty = q(k.blick, k.bis, 1) + Math.sin(s.t * 1.1) * W; c.tz = q(k.blick, k.bis, 2); if (k.an) { const o = k.an, C = Math.cos(o.yaw), S = Math.sin(o.yaw), um = (x, z) => [o.x + x * C + z * S, o.z - x * S + z * C]; [c.x, c.z] = um(c.x, c.z); [c.tx, c.tz] = um(c.tx, c.tz); c.y += o.y; c.ty += o.y; } if (G.shake) { c.x += rnd(-1, 1) * G.shake * .06; c.y += rnd(-1, 1) * G.shake * .06; } }
     if (s.fertig) this.schluss();
   },
   /* Figuren der Szene bewegen sich nur, wie es der Ablauf will */
@@ -61,7 +61,7 @@ const Szene = {
   },
   weg() { const s = this.an; if (!s) return; s.fertig = 1; s.uebersprungen = 1; this.schluss(); },
   schluss() {
-    const s = this.an; if (!s) return; this.an = null; VO.stop(); G.cut = null; G.mode = 'play'; G.p.speaking = 0; for (const a of s.neu) { const i = G.actors.indexOf(a); if (i >= 0 && !a.bleibt) G.actors.splice(i, 1); } for (const [a, o] of s.alt) { Object.assign(a, o); a.szene = null; a.speaking = 0; a.at = 0; } const E = this.E; if (E) { E.tx.classList.remove('zg'); E.w.classList.remove('zg'); E.sw.style.transitionDuration = '.6s'; E.sw.style.opacity = 0; setTimeout(() => { if (!this.an) E.e.classList.add('hid'); }, 700); }
+    const s = this.an; if (!s) return; this.an = null; if (s.beim) s.beim(); VO.stop(); G.cut = null; G.mode = 'play'; G.p.speaking = 0; for (const a of s.neu) { const i = G.actors.indexOf(a); if (i >= 0 && !a.bleibt) G.actors.splice(i, 1); } for (const [a, o] of s.alt) { Object.assign(a, o); a.szene = null; a.speaking = 0; a.at = 0; } const E = this.E; if (E) { E.tx.classList.remove('zg'); E.w.classList.remove('zg'); E.sw.style.transitionDuration = '.6s'; E.sw.style.opacity = 0; setTimeout(() => { if (!this.an) E.e.classList.add('hid'); }, 700); }
     UI.letterbox && UI.letterbox(0); G.cam.snap = 1; G.jump = 1; G.shake = 0; G.licht = undefined; Content.plaene(); if (s.ende) s.ende(!!s.uebersprungen);
   }
 };
