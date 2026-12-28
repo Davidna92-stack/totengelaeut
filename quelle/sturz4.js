@@ -21,6 +21,7 @@ const Sturz4 = {
       if (z & 1) this.gelenk(X, r);
       for (let i = 0; i < n; i++) { const o = i * 3, g = r.bod[i] + R[i] * S; if (X[o + 1] < g) { V[o + 1] += (g - X[o + 1]) * .92; X[o + 1] = g; if (z === 6) { const f = i < 2 ? .66 : .5; V[o] = X[o] - (X[o] - V[o]) * f; V[o + 2] = X[o + 2] - (X[o + 2] - V[o + 2]) * f; V[o + 1] = X[o + 1]; } } }
     }
+    /* Liegt der Rumpf erst auf, bremst das Fell: Vorher rutschten Wölfe drei Meter aus ihrem Blut (28.12.) */ if (r.t > .10 && Math.min(X[1] - r.bod[0], X[4] - r.bod[1]) < r.br * 1.6 * S) for (let i = 0; i < n; i++) { const o = i * 3; V[o] = X[o] - (X[o] - V[o]) * .86; V[o + 2] = X[o + 2] - (X[o + 2] - V[o + 2]) * .86; }
     if (neu && typeof begehbar === 'function' && !begehbar(a.zone, X[0], X[2]) && begehbar(a.zone, a.x, a.z)) for (let i = 0; i < n; i++) { const o = i * 3; V[o] = X[o] + (X[o] - V[o]) * .3; V[o + 2] = X[o + 2] + (X[o + 2] - V[o + 2]) * .3; } return max * 90;
   },
   /* Beine sind Scharniere: Sie spreizen nur wenig zur Seite, hinten knicken sie nach vorn, vorn nach hinten */
@@ -33,7 +34,7 @@ const Sturz4 = {
     }
   },
   setzen(a, M, dt, S, mesh) {
-    const r = a.rd, X = r.X; if (r.still) return; r.t += dt; r.u = Math.min(r.u + dt, .06); const h = 1 / 90; let v = 1; while (r.u >= h) { r.u -= h; v = this.schritt(a, r); } if (v < .10) r.ruhe += dt; else r.ruhe = 0; if (r.t > .9 && r.ruhe > .25 || r.t > 4.5) r.still = 1; if (begehbar(a.zone, X[0], X[2]) || a.zone !== 'world') { a.x = X[0]; a.z = X[2]; }
+    const r = a.rd, X = r.X; if (r.still) return; r.t += dt; r.u = Math.min(r.u + dt, .06); const h = 1 / 90; let v = 1; while (r.u >= h) { r.u -= h; v = this.schritt(a, r); } /* nach einer Sekunde zählt schon fast still als still, sonst kriecht der Tote noch drei Sekunden über den Boden (28.12.) */ if (v < (r.t > .9 ? .5 : .10)) r.ruhe += dt; else r.ruhe = 0; if (r.t > .9 && r.ruhe > .2 || r.t > 4.5) r.still = 1; if (begehbar(a.zone, X[0], X[2]) || a.zone !== 'world') { a.x = X[0]; a.z = X[2]; }
     if (!r.auf && X[1] - r.bod[0] < r.br * 1.4 * S) { r.auf = 1; if (r.t > .1) KLANG.ort(KLANG.echt ? 'schlag' : 'stoss', a, clamp(.3 + S * .16, .3, .9), { r: clamp(1 / Math.sqrt(S), .5, 1.1) }); if (a.zone === 'world') G.puff(a.x, a.y + .1, a.z, 5, [.16, .13, .09], .8 * S, { o: .3, s: .2, ds: .7 }); }
     const P = i => v3(X[i * 3], X[i * 3 + 1], X[i * 3 + 2]), B = mesh.B, z = sub(P(1), P(0)), rahm = (m, x, o) => { const Z = nrm(z), d = dt3(x, Z), X1 = nrm(sub(x, v3(Z[0] * d, Z[1] * d, Z[2] * d))), Y = crs(Z, X1); for (let k = 0; k < 3; k++) { m[k] = X1[k] * S; m[3 + k] = Y[k] * S; m[6 + k] = Z[k] * S; m[9 + k] = o[k]; } };
     const x0 = sub(P(5), P(6)), x1 = sub(P(7), P(8)); rahm(M[0], x0, P(0)); rahm(M[2], x1, P(1)); rahm(M[1], add(x0, x1), v3((X[0] + X[3]) / 2, (X[1] + X[4]) / 2, (X[2] + X[5]) / 2));

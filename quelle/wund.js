@@ -13,7 +13,7 @@ const Wund = {
     if (G.mode !== 'play' || !G.nah) return; for (const a of G.nah) { if (!a.wund || a.hp <= 0 || a.st === 'dead') continue; a.roe -= dt; if (a.roe > 0) continue; const z = a.look && a.look.zomb, d = dist2(a, G.p); a.roe = z ? rnd(2.6, 5) : rnd(3.2, 6.5); if (d > 20 || a.rig !== 'human') continue; if (z) KLANG.ort('moan', a, .5, { r: rnd(.7, .85), wet: .3 }); else KLANG.ort(Math.random() < .6 && KLANG.echt ? 'hurt_m' : 'atem', a, .34, { r: rnd(.72, .84), wet: .2 }); }
   },
 };
-{ const h0 = window.hurt; window.hurt = (t, dmg, src, o) => { if (src && src.x !== undefined && src !== t) { const dx = t.x - src.x, dz = t.z - src.z, l = Math.hypot(dx, dz) || 1; t.sto = [dx / l, dz / l, (o && o.heavy ? 3.3 : 2.1) + Math.min(1.7, dmg / (t.hpMax || 100) * 1.6)]; } const r = h0(t, dmg, src, o); Wund.treffer(t); return r; }; }
+{ const h0 = window.hurt; window.hurt = (t, dmg, src, o) => { if (src && src.x !== undefined && src !== t) { const dx = t.x - src.x, dz = t.z - src.z, l = Math.hypot(dx, dz) || 1; /* Wer stirbt, sackt dort zusammen, wo er steht. Nur ein Wuchthieb wirft ihn noch einen Schritt zurück (vorher flog jeder zwei Meter aus seinem Blut, 28.12.) */ t.sto = [dx / l, dz / l, (o && o.heavy ? 1.7 : .8) + Math.min(.6, dmg / (t.hpMax || 100) * .6)]; } const r = h0(t, dmg, src, o); Wund.treffer(t); return r; }; }
 { const t0 = Content.tick; Content.tick = dt => { t0(dt); Wund.tick(dt); }; }
 /* Ein Schrei, weit weg. Und dann nichts mehr. */
 if (typeof Schreck !== 'undefined') Schreck.arten.schrei = { wo: 'nacht dun', w: 1, los: () => { const q = Schreck.hinten(52, 2.6); KLANG.ort(KLANG.bank && KLANG.bank.schrei ? 'schrei' : 'heulen', q, .55, { weit: 96, wet: 1.3, r: rnd(.70, .88) }); return null; } };

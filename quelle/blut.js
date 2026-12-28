@@ -12,7 +12,7 @@ const blutfarbe = t => {
   if (t.rig === 'crawl') return [.13, .19, .03]; if (L.zomb || m.dead) return [.085, .05, .022]; return [.21, .008, .006];
 };
 const Blut = {
-  F: [], spaeter: [], K: [], MAXF: 120,
+  F: [], spaeter: [], unter: [], K: [], MAXF: 120,
   /* flache Kleckse: Fläche nach oben, unregelmäßiger Rand, einzelne Tropfen außen */
   modelle() {
     const fl = (n, finger, tropfen, keim, wellig = 1) => { const b = new MB(), r = rng(keim), P = [], W = [2, 3, 4, 5, 7].map(k => [k, r() * 6, (.17 / Math.sqrt(k)) * wellig * (.6 + r() * .8)]), Fi = Array.from({ length: finger }, () => [r() * TAU, .22 + r() * .55, .07 + r() * .07]); b.mat(MAT.blut, 0xffffff);
@@ -31,7 +31,7 @@ const Blut = {
   /* Spritzer in Hiebrichtung: fliegende Tropfen und die Stellen, an denen sie aufkommen */
   spritz(x, y, z, dx, dz, n, c, kraft = 1) {
     const B = stufeB(); if (!B || !c) return; n = Math.round(n * (B > 1 ? 1 : .5)); const boden = x > 500 ? 0 : World.ground(x, z, y); const hell = x > 500 ? .44 : .36 + (G.dayK ?? 1) * .84;
-    n = Math.round(n * 1.6); for (let i = 0; i < n; i++) { const w = Math.atan2(dx, dz) + rnd(-.75, .75), g = Math.random() ** 2, v = rnd(1.2, 4.6) * kraft * (1.15 - g * .4), vy = rnd(.4, 3.4) * kraft, vx = Math.sin(w) * v, vz = Math.cos(w) * v, T = (vy + Math.sqrt(vy * vy + 2 * 9 * Math.max(.05, y - boden))) / 9; G.part({ x, y, z, vx, vy, vz, gr: 9, s: .005 + g * .019, r: c[0] * hell, g: c[1] * hell, b: c[2] * hell, o: 1, life: T, k: 7 }); if (i % 3 === 0) this.spaeter.push([G.t + T, x + vx * T, z + vz * T, rnd(.05, .11) + g * .20, c, y]); }
+    n = Math.round(n * 1.6); for (let i = 0; i < n; i++) { const w = Math.atan2(dx, dz) + rnd(-.75, .75), g = Math.random() ** 2, /* Das Blut bleibt beim Körper: große Tropfen fallen gleich herunter, nur feine fliegen bis zwei Meter (vorher bis sechs, dann lag die Lache scheinbar woanders als der Tote) */ v = rnd(.5, 2.5) * kraft * (1.2 - g * .8), vy = rnd(.3, 2.4) * kraft, vx = Math.sin(w) * v, vz = Math.cos(w) * v, T = (vy + Math.sqrt(vy * vy + 2 * 9 * Math.max(.05, y - boden))) / 9; G.part({ x, y, z, vx, vy, vz, gr: 9, s: .005 + g * .019, r: c[0] * hell, g: c[1] * hell, b: c[2] * hell, o: 1, life: T, k: 7 }); if (i % 3 === 0) this.spaeter.push([G.t + T, x + vx * T, z + vz * T, rnd(.05, .11) + g * .20, c, y]); }
     for (let i = 0; i < (B > 1 ? 3 : 1); i++) G.part({ x: x + rnd(-.1, .1), y: y + rnd(-.1, .1), z: z + rnd(-.1, .1), vx: dx * rnd(.4, 1.8), vy: rnd(-.2, .6), vz: dz * rnd(.4, 1.8), s: rnd(.035, .07), ds: .42, r: c[0] * .34 * hell, g: c[1] * .34 * hell, b: c[2] * .34 * hell, o: .42, life: rnd(.16, .30), k: 1, soft: 1, rot: rnd(6) });
   },
   /* aus hurt(): jemand wurde getroffen */
@@ -42,7 +42,7 @@ const Blut = {
   },
   /* aus die(): Lache unter dem Körper, manchmal rollt der Kopf */
   tod(t, src, o) {
-    const c = blutfarbe(t); if (!stufeB()) return; const S = t.look && t.look.scale || 1; if (c) { const f = t.yaw + (t.dv === 1 ? 0 : Math.PI), d = t.rig === 'human' ? .75 * S : .2; this.spaeter.push([G.t + .55, t.x + Math.sin(f) * d, t.z + Math.cos(f) * d, (t.rig === 'human' ? .95 : .8) * Math.min(1.9, S) * (stufeB() > 1 ? 1 : .7), c, t.y, 5]); }
+    const c = blutfarbe(t); if (!stufeB()) return; const S = t.look && t.look.scale || 1; if (c) this.unter.push({ a: t, t: G.t, s: (t.rig === 'human' ? .95 : .8) * Math.min(1.9, S) * (stufeB() > 1 ? 1 : .7), c, y: t.y, f: t.yaw + (t.dv === 1 ? 0 : Math.PI), d: t.rig === 'human' ? .75 * S : .2 });
     const w = src && src.isP && src.eq && IT[src.eq.w]; if (stufeB() > 1 && t.rig === 'human' && t.mon && !(t.m.boss || t.m.big) && !t.look.bell && w && (w.i === 'sword' || w.i === 'axe') && o && !o.magic && Math.random() < (o.heavy ? .42 : o.crit ? .24 : .05)) this.kopfab(t, src);
   },
   kopfab(t, src) {
@@ -51,6 +51,8 @@ const Blut = {
   },
   tick(dt) {
     const p = G.p; if (!p) return; if (p.stepS && !p.stepS.bl) { const s0 = p.stepS; p.stepS = () => { s0(); Blut.tritt(); }; p.stepS.bl = 1; }
+    /* Die Lache entsteht unter dem Körper, dort wo er zur Ruhe kommt, nicht dort, wo er getroffen wurde (Davids Fund, 28.12.: „Gegner bleiben nicht in ihrem Blut liegen, sondern fliegen weiter“) */
+    for (let i = this.unter.length - 1; i >= 0; i--) { const u = this.unter[i], a = u.a, r = a.rd, v = G.t - u.t; if (v < 0 || a.zone !== G.zone || a.hp > 0) { this.unter.splice(i, 1); continue; } let x, z; if (r && r.X) { if (!r.still && v < 4.7) continue; x = r.X[0] * .4 + r.X[3] * .6; z = r.X[2] * .4 + r.X[5] * .6; } else { if (v < .9) continue; x = a.x + Math.sin(u.f) * u.d; z = a.z + Math.cos(u.f) * u.d; } this.unter.splice(i, 1); a.lache = [x, z]; this.fleck(Mesh['bl_l' + (Math.random() * 2 | 0)], x, z, u.s, u.c, u.y, 3.2, undefined, 240); }
     if (this.spaeter.length) { const L = this.spaeter; for (let i = L.length - 1; i >= 0; i--) if (L[i][0] <= G.t || L[i][0] > G.t + 8) { const q = L[i]; L.splice(i, 1); this.fleck(q[6] ? Mesh['bl_l' + (Math.random() * 2 | 0)] : q[3] > .17 ? Mesh['bl_f' + (Math.random() * 4 | 0)] : Mesh.bl_t, q[1], q[2], q[3] * (q[6] ? 1 : 1.25), q[4], q[5], q[6] || 0, undefined, q[6] ? 240 : 70); } }
     for (let i = this.K.length - 1; i >= 0; i--) { const a = this.K[i], k = a.kopf; if (!k || a.zone !== G.zone || !G.actors.includes(a)) { this.K.splice(i, 1); continue; } k.t += dt; const m = k.m, S = a.look.scale || 1;
       if (!k.ruht) { k.vy -= 11 * dt; m[9] += k.vx * dt; m[10] += k.vy * dt; m[11] += k.vz * dt; A.rx(m, k.w * dt); A.rz(m, k.q * dt); const g = World.ground(m[9], m[11], m[10] + .3) + .10 * S; if (m[10] < g) { m[10] = g; if (k.vy < -1.6) { k.vy *= -.32; AU.at('thud', { x: m[9], z: m[11] }, .35); if (k.c) this.fleck(Mesh['bl_f' + (k.t * 7 & 3)], m[9], m[11], .20, k.c, g); } else k.vy = 0; const r = Math.exp(-dt * 3.2); k.vx *= r; k.vz *= r; k.w *= r; k.q *= r; if (Math.hypot(k.vx, k.vz) < .12) { k.ruht = 1; if (k.c) this.fleck(Mesh.bl_l0, m[9], m[11], .26, k.c, g, 4, undefined, 240); } } }
