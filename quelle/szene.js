@@ -31,7 +31,7 @@ const Szene = {
       sagt(k, text, o = {}) {
         const held = k === 'held', a = held ? p : typeof k === 'string' ? G.npc[k] : k, key = held ? 'held' : a ? a.k : k, look = a && a.look; let fertig = 0, t = 0; const n = Math.max(1.5, 1 + text.length * .062); s.untertitel(o.n ?? (held ? 'David' : a && a.n || ''), text); if (a) a.speaking = 1;
         const zu = () => { fertig = 1; if (a) a.speaking = 0; }; let ton = false; try { ton = VO.say(key, look, text, ok => { if (ok !== false) zu(); }, o.vol ?? 1); } catch (e) { } if (typeof Miene !== 'undefined' && a) Miene.setze(a, text);
-        return dt => { t += dt; if (fertig && t > .4 || t > (ton === false || ton === undefined ? n : n * 2.6 + 3)) { if (a) a.speaking = 0; s.untertitel(); return true; } return false; };
+        let nach = 0; /* nach jedem Satz ein Atemzug Ruhe, damit man mitkommt */ return dt => { t += dt; if (fertig) nach += dt; if (fertig && t > .4 && nach > (o.nach ?? .28) || t > (ton === false || ton === undefined ? n : n * 2.6 + 3)) { if (a) a.speaking = 0; s.untertitel(); return true; } return false; };
       },
       erz(text) { let t = 0; const n = 1.6 + text.length * .06; s.untertitel('', text); return dt => (t += dt) > n ? (s.untertitel(), true) : false; },
       untertitel(n, x) { const E = me.oberfl(); if (!E) return; E.tx.classList.toggle('zg', !!x); if (x) E.tx.innerHTML = (n ? `<b>${n}</b>` : '') + x; },
@@ -72,7 +72,7 @@ const Szene = {
 /* auf der Bank, die Arme hinter dem Rücken an die Lehne gebunden; er zerrt daran */
 POSE.fessel = (T, t) => { POSE.sit(T, t); const z = Math.max(0, Math.sin(t * .9)) * Math.sin(t * 13) * .05; T[J.sx] = -.02 + z; T[J.lx] = .62; T[J.ax] = .62; T[J.le] = -1.15; T[J.ae] = -1.15; T[J.lz] = -.16; T[J.az] = -.16; T[J.ly] = -.5; T[J.ay] = .5; T[J.hx] = .06 + Math.sin(t * .6) * .10; T[J.hy] = Math.sin(t * .47) * .30 + z * 2; };
 /* am Tisch, Löffel in der Hand */
-POSE.loeffel = (T, t) => { POSE.sit(T, t); const u = (t % 2.6) / 2.6, h = smooth(.10, .40, u) * (1 - smooth(.55, .85, u)); T[J.ax] = -.95 - h * .55; T[J.ae] = -1.05 - h * 1.10; T[J.ay] = .35; T[J.lx] = -.85; T[J.le] = -1.2; T[J.sx] = .20 + h * .06; T[J.hx] = .18 + h * .08; };
+POSE.loeffel = (T, t) => { POSE.sit(T, t); const u = (t % 2.6) / 2.6, h = smooth(.10, .40, u) * (1 - smooth(.55, .85, u)); T[J.ax] = -.95 - h * .55; T[J.ae] = -1.05 - h * 1.10; T[J.ay] = -.30 - h * .12; T[J.lx] = -.85; T[J.le] = -1.2; T[J.ly] = -.35; T[J.sx] = .20 + h * .06; T[J.hx] = .18 + h * .08; };
 /* Hände gefaltet vor der Brust, Kopf gesenkt; im Sitzen und im Stehen */
 POSE.gebet = (T, t) => { POSE.sit(T, t); T[J.lx] = T[J.ax] = -1.0; T[J.le] = T[J.ae] = -1.55; T[J.ly] = -.62; T[J.ay] = .62; T[J.lz] = T[J.az] = -.10; T[J.hx] = .42; T[J.sx] = .16 + Math.sin(t * 1.1) * .01; };
 POSE.predigt = (T, t) => { POSE.idle(T, t); const u = Math.sin(t * .8) * .08; T[J.lx] = T[J.ax] = -1.05 + u; T[J.le] = T[J.ae] = -.85; T[J.lz] = .22; T[J.az] = .22; T[J.ly] = -.25; T[J.ay] = .25; T[J.hx] = -.14 + u; T[J.hy] = Math.sin(t * .37) * .22; };

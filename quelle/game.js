@@ -403,7 +403,7 @@ function ambience(dt, sk) {
   if (nk < .5 && Math.random() < dt * 4) { const x = p.x + rnd(-14, 14), z = p.z + rnd(-14, 14), y = World.height(x, z); G.part({ x, y: y + rnd(3, 6), z, vx: rnd(.3, 1), vy: -.7, vz: rnd(-.2, .5), s: .055, r: .36, g: .2, b: .06, o: .9, life: 5, k: 2, st: .5, rot: rnd(6), soft: 1 }); }
   const gl = Math.hypot(p.x - P.gloam[0], p.z - P.gloam[1]) < 60; if (gl && Math.random() < dt * 8) { const x = p.x + rnd(-14, 14), z = p.z + rnd(-14, 14); G.part({ x, y: World.height(x, z) + rnd(.2, 2.5), z, vx: rnd(-.1, .1), vy: .12, vz: rnd(-.1, .1), s: .035, r: .45, g: .35, b: 1, life: 4, soft: 1 }); }
   if (G.silence > 0 || Math.hypot(p.x + 206, p.z - 188) < 60) if (Math.random() < dt * 16) { const l = .3 * (1 - nk * .85); G.part({ x: -216 + rnd(-16, 16), y: 13 + rnd(0, 9), z: 198 + rnd(-16, 16), vx: rnd(-.4, .4), vy: rnd(-.1, .2), vz: rnd(-.4, .4), s: 5, ds: .5, r: l, g: l, b: l * 1.05, o: .5, life: 6, k: 1, soft: 1, rot: rnd(6) }); }
-  if (G.rain > .1) for (let i = 0; i < G.rain * 14; i++) { const c = G.cam, x = c.x + rnd(-11, 11), z = c.z + rnd(-11, 11); G.part({ x, y: c.y + rnd(2, 7), z, vx: 1, vy: -15, vz: .4, s: .07, r: .22 * (1 - nk * .7), g: .25 * (1 - nk * .7), b: .28 * (1 - nk * .7), o: .2, life: .5, k: 2, st: 6 }); }
+  if (G.rain > .1) for (let i = 0; i < G.rain * 14; i++) { const c = G.cam, w = rnd(TAU), d = Math.sqrt(rnd(5.8, 150)), x = c.x + Math.cos(w) * d, z = c.z + Math.sin(w) * d; /* nie direkt vor der Linse */ G.part({ x, y: c.y + rnd(2, 7), z, vx: 1, vy: -15, vz: .4, s: .05, r: .22 * (1 - nk * .7), g: .25 * (1 - nk * .7), b: .28 * (1 - nk * .7), o: .2, life: .5, k: 2, st: 6 }); }
 }
 
 /* ---------- Schleife ---------- */

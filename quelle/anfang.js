@@ -1,17 +1,21 @@
 'use strict';
 /* Anfang: die ersten fünf Minuten. Zwei Stimmen, ein Wurf, und David liegt zwischen elf Toten in einer Kalkgrube. Von oben fällt Kalk, und der brennt, wo es nass ist.
-   Ablauf: Szene 1 (Wurf) → Grube (aufstehen, ausweichen, Schaufelstiel) → Stollen (Ratte) → Szene 2 (Velten mit der Hacke, Entscheidung) → draußen (Lachen am Feuer, dann nicht mehr) → Wendel wie bisher.
+   Ablauf: Vorspann (Kutsche am Pass, Felssturz) → Szene 1 (Wurf) → Grube (aufstehen, ausweichen, Schaufelstiel) → Stollen (Stiefel anziehen, Ratte) → Szene 2 (Velten mit der Hacke, Entscheidung) → draußen (Lachen am Feuer, dann nicht mehr) → Wendel wie bisher.
    Beginnt nur über »Neues Spiel« (ui.js ruft Anfang.los() nach G.fresh()). G.fresh() selbst bleibt, wie es war, damit Titelbild und Proben weiterlaufen.
    Merker: anf (neuer Anfang), anf_weg (aus der Grube im Stollen), anf_stiel, anf_treff (Velten getroffen), anf_tot (David bleibt im Buch stehen, Velten lebt), anf_elf (gestrichen, Velten gibt den Mantel her),
-   anf_frei (draußen), anf_still (das Lachen ist aus), anf_ende (ab hier läuft alles wie immer). Ein Spielstand ohne anf bekommt von dieser Datei nichts zu sehen.
+   anf_schuh (Stiefel an; vorher barfuß), anf_frei (draußen), anf_still (das Lachen ist aus), anf_ende (ab hier läuft alles wie immer). Ein Spielstand ohne anf bekommt von dieser Datei nichts zu sehen.
    Lädt nach auftakt.js und vor leute.js. Szene (szene.js) und UI werden erst zur Laufzeit gebraucht. */
 const Anfang = (() => {
   const ZO = 'anf_grube', X0 = 5300, X = v => X0 + v, D = Math.PI;
   const LANDE = [X(6.2), 8.3], STIEL = [X(8.5), 12.4], TOR = [X(28.4), 20], VEL = [X(25), 20], KREIS = i => [X(11.2 + i * 1.1), 21.15], FEU = [-192, 143], WEN = [-185.5, 171];
   const LAGE = [[3.6, 5.2, 1], [3.6, 6.8, 1], [3.6, 8.4, 1], [3.6, 10, 1], [3.6, 11.6, 1], [3.6, 13.1, 1], [8.8, 5.2, -1], [8.8, 6.7, -1], [8.8, 8.2, -1], [8.8, 9.6, -1], [8.8, 10.9, -1]]; // elf, wie in einer Kammer; der zwölfte Platz ist frei
   let AUS = null, COL = [], MUND = [-203, 111], M = {}, LO = null, LU = null, DF = null, bildK = '', punkt = null, Z = null;
-  const neu = () => ({ t: 0, next: 1.5, last: [], heiss: [], brand: 0, tropf: 1, liegt: 0, auf: 0, los: 0, oben: null, geht: 0, w: 0, still: 0, zug: 0, titel: 0, lach: .3, kalt: 0, L: [] }); Z = neu();
-  const an = () => !!(G.flag && F('anf') && !F('anf_ende'));
+  const neu = () => ({ t: 0, next: 6, last: [], heiss: [], brand: 0, tropf: 1, liegt: 0, auf: 0, los: 0, oben: null, geht: 0, w: 0, still: 0, zug: 0, titel: 0, ged: {}, lach: .3, kalt: 0, L: [] }); Z = neu();
+  const an = () => !!(G.flag && F('anf') && !F('anf_ende')), barf = () => an() && !F('anf_schuh') && !F('anf_frei');
+  QUEST.grube = { n: 'Nummer zwölf' }; QI.grube = [1, 1, 'Kalkgrube am Pass', null];
+  /* Davids Gedanken, hörbar und lesbar; jeder nur einmal */
+  const denkt = (k, s) => { if (Z.ged[k]) return; Z.ged[k] = 1; UI.toast(s); VO.say('held', null, s); };
+  const WEITER = ['>Wo bin ich hier überhaupt?', 'Unter der Passstraße. Bis zur Stadt Karrow ist es noch eine Stunde zu Fuß. Draußen am Feuer sitzen die zwei, die dich hergebracht haben. Die haben dein Hemd und dein Gold.', '>Und wer hilft mir weiter?', 'Wendel, der Kesselflicker. Er lagert ein Stück hinter dem Feuer, an der Straße. Der redet mit jedem. Sogar mit Toten.'];
 
   /* ---------- Bausteine ---------- */
   /* Ein Haufen Kalk, aus dem unten zwei bloße Füße sehen */
@@ -95,26 +99,45 @@ const Anfang = (() => {
       day: [[0, null, ...VEL, 'guard', -D / 2, 0]], alt: [[() => F('anf_elf') && !F('anf_tot'), [[0, null, X(25.9), 20.7, 'ground', -D / 2, 0]]], [() => spaeter(), [[0, null, X(25.6), 19.6, 'ground', -D / 2, 0]]]],
       off: () => !F('anf_da') || F('anf_elf') && !F('anf_tot') && G.day > 1, bark: ['Leg dich wieder hin.'],
       top: [
-        t('Lass mich drin.', ['>Lass mich drin.', 'Dann bist du tot, Junge. Benimm dich auch so.'], { id: 'drin', c: () => F('anf_treff') && !F('anf_tot') && G.day < 2, f: () => { set('anf_tot'); G.give('brot'); fertig1(); } }),
-        t('Streich mich.', ['>Streich mich.', 'Dann fehlt ihm einer. Nimm den Mantel. Mir wird nicht mehr kalt.'], { id: 'streich', c: () => F('anf_treff') && !F('anf_tot') && !F('anf_elf'), f: () => { set('anf_elf'); if (!has('anf_mantel')) G.give('anf_mantel'); if (!G.p.eq.a) { G.p.eq.a = 'anf_mantel'; G.dress(); } AU.play('cloth'); fertig1(); } })
+        t('Lass mich im Buch stehen. (Velten ist sicher. Für alle anderen bist du tot.)', ['>Dann lass mich im Buch stehen. Für dich bin ich tot.', 'Das ist anständig von dir, Junge. Das vergesse ich dir nicht. Hier, nimm mein Brot. Und grüß keinen, du bist ja tot.', ...WEITER], { id: 'drin', c: () => F('anf_treff') && !F('anf_tot') && G.day < 2, f: () => { set('anf_tot'); G.give('brot'); fertig1(); } }),
+        t('Streich mich aus dem Buch. (Du bist frei. Velten fehlt ein Toter.)', ['>Streich mich aus. Ich bin niemandes Ware.', 'Wie du willst. Dann fehlt heute Nacht einer, und ich weiß, wen er dafür nimmt. Da, zieh meinen Mantel an. Ich brauche ihn nicht mehr.', ...WEITER], { id: 'streich', c: () => F('anf_treff') && !F('anf_tot') && !F('anf_elf'), f: () => { set('anf_elf'); if (!has('anf_mantel')) G.give('anf_mantel'); if (!G.p.eq.a) { G.p.eq.a = 'anf_mantel'; G.dress(); } AU.play('cloth'); fertig1(); } })
       ]
     }
   });
-  const fertig1 = () => { UI.closeTalk(); Content.plaene(); UI.dirty = 1; };
+  const fertig1 = () => { G.done('grube', 'Velten deckt hier die Toten mit Kalk zu und schreibt sie in ein Buch. Jemand hat zwölf Tote bestellt, und ich sollte der zwölfte sein. ' + (F('anf_elf') ? 'Ich habe mich streichen lassen. Jetzt fehlt einer. Velten hat mir seinen Mantel geschenkt und gesagt, er brauche ihn nicht mehr.' : 'Ich stehe noch in seinem Buch, damit niemand nachfragt. Für die Leute bin ich jetzt tot, aber Velten ist sicher.'), 40); G.quest('hemd', 'Draußen am Feuer sitzen die zwei Kerle, die mir Hemd und Gold abgenommen haben. Ein Stück weiter an der Straße lagert Wendel, ein Kesselflicker. Er soll mir weiterhelfen.'); UI.closeTalk(); Content.plaene(); UI.dirty = 1; };
   /* Zwölf Stiefelplätze und leere Mulden: kein Satz mehr als nötig */
   Content.dinge.push(
     ['anf_stiel', 'Den Schaufelstiel nehmen', ...STIEL, 1.9, () => F('anf') && !F('anf_stiel'), () => { set('anf_stiel'); G.p.gest = { a: 'loot', t: .5 }; G.give('anf_stiel'); AU.play('pick'); bild(); }],
-    ['anf_stiefel', 'Die Stiefel ansehen', ...KREIS(10), 1.6, () => F('anf_treff'), () => UI.toast(spaeter() && F('anf_elf') && !F('anf_tot') ? 'Zwölf Paar. Das letzte ist geputzt.' : 'Elf Paar, der Größe nach. Der zwölfte Kreis ist leer. Er hat meine Größe.')],
+    ['anf_schuh', 'Stiefel anziehen', ...KREIS(5), 6.6, () => barf(), () => { set('anf_schuh'); G.p.gest = { a: 'loot', t: .9 }; AU.play('cloth'); G.dress(); bild(); UI.dirty = 1; denkt('schuh', 'Die passen. Dem hier nützen sie nichts mehr.'); G.quest('grube', 'Im Stollen standen elf Paar Stiefel, sauber aufgereiht. Eins davon trage ich jetzt. Weiter hinten brennt ein Licht.'); }],
+    ['anf_stiefel', 'Die Stiefel ansehen', ...KREIS(10), 1.6, () => F('anf_treff') && !barf(), () => UI.toast(spaeter() && F('anf_elf') && !F('anf_tot') ? 'Zwölf Paar. Das letzte ist geputzt.' : 'Zehn Paar, der Größe nach. Das elfte trage ich. Der zwölfte Kreis ist leer. Er war für meine gedacht.')],
     ['anf_mulden', 'Die Mulden ansehen', X(6), 6.4, 1.8, () => spaeter(), () => UI.toast('Aufgebrochen, von innen. Elf Spuren gehen zur Wand. Dort hören sie auf.')]
   );
 
   /* ---------- Szene 1: der Wurf ---------- */
   const SITZT = { pants: 0x3c342a, boots: 0x3a2e24, skin: 0xb0a698, hair: 0x4a3a28, beard: 0x4a3a28 };
   const DIEB = [() => Menschen.kleide(LK({ ...IT.lumpen.L, ...SITZT }), 'dieb1', {}), () => Menschen.kleide(LK({ ...SITZT, top: 0x5a4a3a, topM: MAT.leather, sleeve: 0x6a5c48, hair: 0x2a2018, scale: .96 }), 'dieb2', {})]; // der eine trägt schon Davids Hemd
+  /* ---------- Vorspann: die Kutsche am Pass. Nacht, Regen, unten die Lichter von Karrow, zwei Stimmen ---------- */
+  const PASS = [-221, 183], KU = { n: 'Kutscher' };
+  const vorspann = () => { const p = G.p, y0 = World.height(...PASS); G.zone = p.zone = 'world'; G.time = 23.4; G.rain = .55; G.cloud = .55; p.x = PASS[0]; p.z = PASS[1]; G.jump = 1;
+    Szene.spiele({ x: PASS[0], y: y0, z: PASS[1], ry: 0, zone: 'world' }, function* (s) {
+      s.schwarz(1, .01); s.david({ x: 0, y: -40, z: 0, act: 'idle' }); const K = { x: PASS[0], z: PASS[1] }, k = s.gast('anf_kutscher', DIEB[1](), { x: 0, y: -40, z: 1, act: 'idle' }); k.k = 'anf_kutscher'; const fahrt = band('kutsche', .8);
+      s.kamera({ von: [0, 9, 0], nach: [16, 5, -7], blick: [150, -46, -70], bis: [165, -52, -84], t: 46, wack: .05 }); yield s.warte(.6); s.schwarz(0, 2.6); yield s.warte(1.8);
+      yield s.sagt(k, 'Siehst du die Lichter da unten? Das ist Karrow. Noch eine Stunde, dann hast du ein trockenes Bett.', KU); yield s.warte(.5);
+      yield s.sagt('held', 'Ich bleibe nicht. Ich gebe nur einen Brief beim Zöllner ab, und morgen fahre ich wieder mit zurück.'); yield s.warte(.5);
+      yield s.sagt(k, 'Drei Tage durch den Regen, für einen einzigen Brief? Was steht denn drin?', KU); yield s.warte(.4);
+      yield s.sagt('held', 'Keine Ahnung, er ist versiegelt. Ich werde fürs Hinbringen bezahlt, nicht fürs Lesen.'); yield s.warte(.6);
+      yield s.sagt(k, 'Dann sage ich dir etwas umsonst, Junge: Vor dir haben drei Boten diesen Brief abgelehnt.', KU); yield s.warte(.7);
+      yield s.sagt('held', 'Und das sagst du mir erst jetzt?'); yield s.warte(.4);
+      yield s.sagt(k, 'Weil es gleich Mitternacht ist. Und um Mitternacht will hier oben keiner auf der Straße sein.', KU); yield s.warte(.7);
+      band('felssturz', 1); s.schuetteln(1.2); yield s.warte(.8); s.sagt(k, 'Der Berg kommt! Halt dich fest!', KU); s.schuetteln(2.2); yield s.warte(1.7); if (fahrt.stop) fahrt.stop(); s.schwarz(1, .06); s.ton('slam', 1); KLANG.ort('schlag', K, 1); s.untertitel(); yield s.warte(3);
+    }, () => { band(); setz(); wurf(); }); };
+  /* Ein langer Klang aus einer eigenen Datei; ohne Namen verstummen alle */
+  const BAND = []; const band = (n, v = 1) => { if (!n) { for (const q of BAND.splice(0)) q.stop(); return; } const o = { aus: 0, stop() { o.aus = 1; const g = o.g; if (g) { g.gain.setTargetAtTime(0, AU.c.currentTime, .25); setTimeout(() => { try { o.s.stop(); } catch (e) { } }, 1200); } } }; BAND.push(o); if (!AU.c || GLX.TROCKEN) return o; NETZ.hol('klang/' + n + '.mp3').then(a => new Promise((ok, no) => { const p = AU.c.decodeAudioData(a, ok, no); if (p && p.then) p.then(ok, no); })).then(b => { if (o.aus) return; o.g = AU.out(v, .1); o.s = AU.c.createBufferSource(); o.s.buffer = b; o.s.connect(o.g); o.s.start(); }).catch(() => { }); return o; };
   const wurf = () => Szene.spiele({ x: X(6), y: 0, z: 8, ry: 0, zone: ZO }, function* (s) {
     s.schwarz(1, .01); const a = s.gast('anf_dieb1', DIEB[0](), { x: -.95, y: 4.04, z: -4.55, yaw: .15, act: 'idle' }), b = s.gast('anf_dieb2', DIEB[1](), { x: .85, y: 4.04, z: -4.5, yaw: -.15, act: 'idle' }); a.k = 'anf_dieb1'; b.k = 'anf_dieb2'; const W = { n: 'Stimme' };
-    s.david({ x: 0, y: 4.1, z: -4.25, yaw: D / 2, act: 'liegt' }); s.kamera({ von: [1.35, .55, 2.9], nach: [1.25, .5, 2.6], blick: [0, 4.85, -4.6], t: 7 }); KLANG.ort('tropfen', { x: X(5), z: 7 }, .8); yield s.warte(.25); s.schwarz(0, 1.1);
-    yield s.sagt(a, 'Zwölf. Jetzt muss er zahlen.', W); s.schaut(b, [0, 0, -4.2]); s.tut(b, 'loot'); yield s.sagt(b, 'Der hat noch Stiefel an.', W); s.tut(b, 'idle'); s.sagt(a, 'Die gehen nicht ab. Wirf.', W); yield s.warte(1.35);
+    s.david({ x: 0, y: 4.1, z: -4.25, yaw: D / 2, act: 'liegt' }); s.kamera({ von: [1.35, .55, 2.9], nach: [1.0, .8, 1.6], blick: [0, 4.85, -4.6], t: 18 }); KLANG.ort('tropfen', { x: X(5), z: 7 }, .8); yield s.warte(.8);
+    yield s.sagt(a, 'Hemd, Gold, Stiefel. Mehr hat er nicht dabei.', W); s.schwarz(0, 1.6); yield s.warte(1.2); s.schaut(b, [0, 0, -4.2]); s.tut(b, 'loot'); yield s.sagt(b, 'Du, der hier atmet noch.', W); s.tut(b, 'idle'); s.schaut(b, a); yield s.warte(.35);
+    s.schaut(a, b); yield s.sagt(a, 'Ist mir gleich. Velten zahlt erst, wenn es zwölf Tote sind. Und wir haben nur elf.', W); yield s.warte(.4); yield s.sagt(b, 'Und wenn er da unten aufwacht?', W); yield s.warte(.3); s.schaut(a, [0, 0, -4.2]); yield s.sagt(a, 'Dann hat Velten ihn längst mit Kalk zugeschüttet. Los, wirf ihn zu den anderen.', W); yield s.warte(.5);
     s.tut(a, 'loot'); s.tut(b, 'loot'); s.kamera({ von: [1.25, .5, 2.6], blick: [0, 4.4, -4.4], bis: [.2, .2, .3], t: .85, wack: .03 }); s.held.act = 'faellt' in POSE ? 'faellt' : 'liegt'; let vy = .7; yield dt => { const h = s.held; vy -= 9.8 * dt; h.y += vy * dt; h.z = Math.min(LANDE[1], h.z + 4.7 * dt); h.x = lerp(X(6), LANDE[0], clamp((h.z - 3.75) / 4.5, 0, 1)); if (h.y > .02) return false; h.y = 0; return true; };
     a.speaking = 0; AU.play('thud'); KLANG.ort('schlag', G.p, 1); staub(LANDE[0], LANDE[1], 14); s.schuetteln(1); s.untertitel(); s.schwarz(1, .05); lache(.5); /* dieselbe Kehle wie später am Feuer */ yield s.warte(.45);
   }, weg => { liegen(); if (weg && !GLX.TROCKEN) frage(); });
@@ -128,10 +151,14 @@ const Anfang = (() => {
     Szene.spiele({ x: X(22), y: 0, z: 20, ry: D / 2, zone: ZO }, function* (s) {
       const v = s.figur('velten', { x: 0, y: 0, z: 3, yaw: D, act: 'guard', zieh: 1 }); s.david({ x: 0, y: 0, z: -.1, yaw: 0, act: 'idle' }); s.kamera({ von: [.75, 1.72, -2.1], nach: [.7, 1.68, -1.7], blick: [0, 1.3, 3], t: 5 });
       yield s.warte(.7); LU.aus = 0; s.ton('schreck', .55); KLANG.ort('klirr', v, .5); s.schuetteln(.25); yield s.warte(.5);
-      yield s.sagt('velten', 'Leg dich wieder hin.', { n: '' }); s.kamera({ von: [-.6, 1.62, 1.9], blick: [0, 1.5, -.1], t: 3 }); yield s.sagt('held', 'Ich lebe.');
-      s.kamera({ von: [.5, 1.6, 1.25], nach: [.4, 1.6, 1.4], blick: [0, 1.52, 3], t: 4 }); yield s.sagt('velten', 'Das sagen sie alle.', { n: '' }); yield s.warte(.35); yield s.sagt('velten', 'Tote bluten nicht.', { n: '' });
+      yield s.sagt('velten', 'Leg dich wieder hin.', { n: '' }); s.kamera({ von: [-.6, 1.62, 1.9], blick: [0, 1.5, -.1], t: 3 }); yield s.sagt('held', 'Ich bin nicht tot.');
+      s.kamera({ von: [.5, 1.6, 1.25], nach: [.4, 1.6, 1.4], blick: [0, 1.52, 3], t: 6 }); yield s.sagt('velten', 'Das sagen sie alle. Mal sehen: Tote bluten nicht. Halt still.', { n: '' }); yield s.warte(.4);
       s.kamera({ von: [-1.5, 1.45, 1.35], blick: [0, 1.15, .95], t: 3, wack: .02 }); s.geht(v, 0, 1.35, 3.4); yield s.warte(.32); const h = s.hieb(v, 'h0', .7); yield s.warte(.30); s.tut(G.p, 'stagger'); s.blut([.1, 1.2, .2], 14, 1, [0, -1]); KLANG.ort('fleisch', G.p, .9); s.schuetteln(.6); s.fleck([.15, 0, .1], .22); G.p.bl = Math.max(G.p.bl || 0, .35); yield h; s.tut(G.p, 'idle'); s.schaut(v, G.p);
-      s.kamera({ von: [-.75, 1.55, -.15], nach: [-.7, 1.55, 0], blick: [0, 1.45, 1.35], t: 5 }); yield s.warte(.6); yield s.sagt('velten', 'Rot.', { n: '' }); s.geht(v, 0, 3, 1.2); yield s.warte(1.2); s.schaut(v, G.p); yield s.sagt('velten', 'Im Buch stehen zwölf.', { n: '' });
+      s.kamera({ von: [-.75, 1.55, -.15], nach: [-.7, 1.55, 0], blick: [0, 1.45, 1.35], t: 6 }); yield s.warte(.7); yield s.sagt('velten', 'Rot. Verflucht, du lebst ja wirklich.', { n: '' }); s.geht(v, 0, 2.6, 1.2); yield s.warte(1.1); s.schaut(v, G.p);
+      s.kamera({ von: [-.6, 1.62, 1.9], nach: [-.5, 1.62, 1.6], blick: [0, 1.5, -.1], t: 5 }); yield s.sagt('held', 'Wer bist du? Und was ist das hier?'); yield s.warte(.3);
+      s.kamera({ von: [.62, 1.6, .7], nach: [.5, 1.6, 1.0], blick: [0, 1.5, 2.6], t: 12 }); yield s.sagt('velten', 'Velten. Ich decke die Toten mit Kalk zu und schreibe sie in mein Buch. Zwölf waren für heute Nacht bestellt. Der zwölfte bist du.'); yield s.warte(.4);
+      s.kamera({ von: [-.6, 1.62, 1.9], blick: [0, 1.5, -.1], t: 4 }); yield s.sagt('held', 'Wer bestellt sich denn Tote?'); yield s.warte(.4);
+      s.kamera({ von: [.4, 1.56, 1.5], nach: [.32, 1.56, 1.7], blick: [0, 1.54, 2.6], t: 12 }); yield s.sagt('velten', 'Einer, der nur nachts kommt. Er zahlt gut, und er zählt nach. Fehlt einer, dann nimmt er den Nächstbesten. Und hier unten steht nur noch einer.'); yield s.warte(.6);
     }, () => { const p = G.p, v = G.npc.velten; set('anf_treff'); LU.aus = 0; if (LO) LO.aus = 1e12; p.x = X(21.9); p.z = 20; p.y = 0; p.yaw = G.cam.yaw = D / 2; p.hp = Math.max(4, p.hp - 5); G.nT = -9; if (v && v.hp > 0) UI.talk(v); });
   };
 
@@ -142,20 +169,23 @@ const Anfang = (() => {
   const aufschlag = q => {
     const p = G.p, d = Math.hypot(p.x - q.x, p.z - q.z); staub(q.x, q.z, 10); KLANG.ort('s_erde', q, 1, { r: .62, weit: 40 }); Z.heiss.push({ x: q.x, z: q.z, t: 6.5, d: 0 }); if (Z.heiss.length > 5) Z.heiss.shift();
     const m = A.id(); A.tr(m, q.x, .07, q.z); A.ry(m, rnd(TAU)); Blut.F.push({ mesh: Mesh['bl_f' + (Math.random() * 4 | 0)], m, x: q.x, z: q.z, s: .62, c: [.56, .54, .49], t: G.t, w: .1, alt: 90 }); if (Blut.F.length > Blut.MAXF) Blut.F.shift();
-    if (d < 1.0) hurt(p, 5, null, {});
+    if (d < 1.0 && !(Z.liegt && Z.t < 16)) hurt(p, 4, null, {});
   };
   const grube = dt => {
     const p = G.p; Z.t += dt; if ((Z.tropf -= dt) < 0) { Z.tropf = rnd(.6, 2.4); KLANG.ort('tropfen', { x: X(rnd(3, 9)), z: rnd(4, 13) }, .55, { weit: 40, r: rnd(.7, 1.1) }); }
     /* Kein Pfeil zum Ausgang, nur ein Luftzug */ if (Z.t > 8 && !F('anf_weg') && (Z.zug -= dt) < 0) { Z.zug = 5; KLANG.ort('n_boe', { x: X(8), z: 16 }, .8, { weit: 30, r: .8 }); }
+    if (Z.liegt && Z.t > .9) denkt('kalk', 'Kalk. Ich liege zwischen Toten, und da oben schüttet uns einer zu.');
     if (Z.liegt) { /* Er liegt, bis man etwas tut */ if (Math.hypot(G.inp.mx, G.inp.mz) > .15 || p.roll > 0 || p.atk) { Z.liegt = 0; Z.auf = .75; Z.ruf = 1.1; KLANG.spiel('effort_m', .5); } p.act = 'liegt'; p.at = 0; p.x = LANDE[0]; p.z = LANDE[1]; p.vx = p.vz = 0; }
     else if (Z.auf > 0) { Z.auf -= dt; p.act = Z.auf > .35 ? 'kriech' : 'ground'; p.vx = p.vz = 0; }
     if (!F('anf_weg')) {
-      if (!Z.oben) { oben(); LO.aus = 0; } if (Z.ruf && (Z.ruf -= dt) <= 0) { Z.ruf = 0; G.say(Z.oben, 'Ruhe da unten.', 2.6); } if ((Z.next -= dt) <= 0) { Z.next = 3.3; schaufel(); }
+      if (!Z.oben) { oben(); LO.aus = 0; } if (Z.ruf && (Z.ruf -= dt) <= 0) { Z.ruf = 0; G.say(Z.oben, 'Ruhe da unten! Ich bin gleich fertig.', 3.2); } if ((Z.next -= dt) <= 0) { Z.next = 4.6; schaufel(); }
       if (p.z > 14.7) { set('anf_weg'); G.say(Z.oben, 'Nicht schon wieder.', 2.6); Z.geht = 2.2; p.hp = Math.max(p.hp, 24); merke(); }
     }
     for (const q of Z.last) if ((q.t -= dt) <= 0) aufschlag(q); Z.last = Z.last.filter(q => q.t > 0);
     let drin = 0; for (const h of Z.heiss) { h.t -= dt; if ((h.d -= dt) < 0) { h.d = .16; G.part({ x: h.x + rnd(-.45, .45), y: .1, z: h.z + rnd(-.45, .45), vx: rnd(-.1, .1), vy: rnd(.5, .9), vz: rnd(-.1, .1), s: .16, ds: .4, r: .5, g: .5, b: .5, o: .16, life: 1.3, k: 1, soft: 1, rot: rnd(6) }); } if (Math.hypot(p.x - h.x, p.z - h.z) < .85) drin = 1; } Z.heiss = Z.heiss.filter(h => h.t > 0);
-    if (drin && p.y < .4) { Z.brand += dt; if (Z.brand > .95) { Z.brand = 0; hurt(p, 2, null, {}); KLANG.ort('n_boe', p, .3, { r: 1.7 }); } } else Z.brand = Math.max(0, Z.brand - dt);
+    if (!Z.liegt && !F('anf_weg') && Z.t > 11) denkt('zug', 'Von da hinten kommt ein Luftzug. Dort muss es hinausgehen.');
+    if (F('anf_weg') && barf() && p.z > 18.4 && p.x < X(20)) denkt('fuss', 'Meine Füße brennen vom Kalk. Da an der Wand stehen Stiefel.');
+    if (drin && p.y < .4) { Z.brand += dt * (barf() ? 1.5 : .6); if (Z.brand > .95) { Z.brand = 0; hurt(p, 2, null, {}); KLANG.ort('n_boe', p, .3, { r: 1.7 }); } } else Z.brand = Math.max(0, Z.brand - dt);
     if (Z.geht > 0 && (Z.geht -= dt) <= 0) { G.actors = G.actors.filter(a => a !== Z.oben); Z.oben = null; LO.aus = 1e12; G.nT = -9; KLANG.ort('n_schritte', { x: X(7.6), z: 3 }, .7, { weit: 60 }); }
     /* Durch die Bretter hört man sie schon lachen */ if (!F('anf_frei') && (F('anf_tot') || F('anf_elf')) && (Z.lach -= dt) < 0) { Z.lach = rnd(1.6, 3.2); lache(clamp(.34 - (TOR[0] - p.x) * .02, .08, .34)); }
     if (F('anf_weg') && !F('anf_treff') && p.z > 17.6 && p.x > X(20.6) && !p.atk) treffen();
@@ -198,7 +228,7 @@ const Anfang = (() => {
   const ueberspringen = () => { if (!F('anf')) setz(); set('anf_stiel'); set('anf_tot'); G.flag.d_velten_drin = 1; if (!has('anf_stiel')) G.give('anf_stiel', 1, 1); if (!has('brot')) G.give('brot', 1, 1); G.p.hp = Math.max(24, G.p.hp); if (Szene.an) { Szene.an.ende = null; Szene.weg(); } draussenSein(); Content.plaene(); G.settle(true); };
 
   let u = 0; const tick = dt => {
-    if (!G.p || !G.flag) return; if ((u += dt) > .7) { u = 0; bild(); } if (!an()) { if (Z.oben) Z = neu(); return; } if (Z.los && G.mode === 'play') { Z.los = 0; return void wurf(); } if (G.mode !== 'play') return; if (G.zone === ZO) grube(dt); else if (G.zone === 'world' && F('anf_frei')) draussen(dt);
+    if (!G.p || !G.flag) return; if ((u += dt) > .7) { u = 0; bild(); } if (!an()) { if (Z.oben) Z = neu(); return; } if (Z.los && G.mode === 'play') { Z.los = 0; return void wurf(); /* der Vorspann kommt mit der gebauten Kutsche */ } if (G.mode !== 'play') return; if (G.zone === ZO) grube(dt); else if (G.zone === 'world' && F('anf_frei')) draussen(dt);
   };
   { const t0 = Content.tick; Content.tick = dt => { t0(dt); tick(dt); }; }
   { const p0 = populate; populate = () => { p0(); Z = neu(); if (DF) feuer(0); leute(); bild(); }; }
@@ -211,16 +241,19 @@ const Anfang = (() => {
   }; }
 
   /* ---------- Danach: Wendel, das Tor ---------- */
-  { const w = NPC.wendel; let alt = w.hi; const i = alt.indexOf('>David.'), rest = i > 0 ? alt.slice(i, i + 4) : ['>David.'], um = alt.slice(alt.indexOf('>Warum immer um Mitternacht?'));
-    const NEU = ['Kalk im Haar, also aus der Grube.', '>Ich bin gegangen.', 'Und wie heißt einer, der geht?', ...rest, '>Wer liegt da unten?', 'Um Mitternacht kommt der Fels, danach kommt Velten.', ...um]; // ab »David« seine alten Sätze und Aufnahmen
+  { const w = NPC.wendel; let alt = w.hi;
+    const NEU = ['Kalk im Haar und fremde Stiefel an den Füßen. Du kommst aus der Grube.', '>Zwei Kerle haben mich da hineingeworfen. Sie dachten, ich wäre tot.', 'Das haben sie nicht gedacht, das war ihnen nur egal. Für jeden Toten bekommen sie Geld. Setz dich ans Feuer, du zitterst ja.', '>Wir hatten einen Unfall mit der Kutsche. Da kam plötzlich der halbe Berg herunter.', 'Der kommt jede Nacht, seit Wochen, immer um Mitternacht. Dein Kutscher hat es nicht geschafft. Tut mir leid.', '>Ich muss nach Karrow. Ich habe einen Brief für den Zöllner.', 'Karrow ist die Stadt da unten am See. Hinunter kommst du. Nur zurück geht es nicht mehr: Oben am Pass steht eine Nebelwand. Wir nennen sie das Grau. Wer hineingeht, kommt nicht wieder heraus.', '>Dann sitze ich hier fest.', 'Wie wir alle. Ich heiße Wendel, ich flicke Kessel. Und du?', '>David.', 'Dann frag, David. Um diese Zeit bin ich der Einzige hier, der noch antwortet.'];
     Object.defineProperty(w, 'hi', { configurable: true, enumerable: true, get: () => G.flag && F('anf') ? NEU : alt, set: v => { alt = v; } });
-    const h0 = w.hiF; w.hiF = () => { if (!F('anf')) return h0(); const q0 = G.quest; G.quest = function (id, txt) { return id !== 'hemd' ? q0.call(G, id, txt) : G.quests.hemd ? 0 : q0.call(G, id, 'Zwei Kerle haben mir Hemd und Gold abgenommen und mich in die Kalkgrube geworfen. Bei den Bäumen habe ich sie lachen hören. Dann wurden beide still, im selben Augenblick.'); }; try { h0(); } finally { G.quest = q0; } };
-    w.top.push(t('Wo ist Velten?', ['>Wo ist Velten?', 'Seine Stiefel stehen in der Grube. Zwölf Paar jetzt.'], { id: 'velten', c: () => spaeter() && F('anf_elf') && !F('anf_tot') }));
-    NPC.dagna.top.push(t('Ich heiße David.', ['>Ich heiße David.', 'Der ist tot. Steht hier.', '>Dann lass einen Toten durch.', 'Tote zahlen doppelt.'], { id: 'anf_liste', c: () => F('anf_tot') && F('anf_ende') && !F('pass') })); }
+    const h0 = w.hiF; w.hiF = () => { if (!F('anf')) return h0(); const q0 = G.quest; G.quest = function (id, txt) { return id !== 'hemd' ? q0.call(G, id, txt) : G.quests.hemd ? 0 : q0.call(G, id, 'Zwei Kerle haben mir Hemd und Gold abgenommen und mich in die Kalkgrube geworfen. An ihrem Feuer bei den Bäumen haben sie noch gelacht. Dann wurden beide still, im selben Augenblick. Ich sollte dort nachsehen.'); }; try { h0(); } finally { G.quest = q0; } };
+    w.top.push(t('Wo ist Velten?', ['>Wo ist Velten?', 'Weg. Seit der Nacht, in der du aus der Grube gekommen bist. Seine Stiefel stehen jetzt unten bei den anderen.'], { id: 'velten', c: () => spaeter() && F('anf_elf') && !F('anf_tot') }));
+    NPC.dagna.top.push(t('Ich heiße David.', ['>Ich heiße David.', 'David? Der steht auf Veltens Totenliste, seit heute Nacht. Du bist tot.', '>Dann lass doch einfach einen Toten durch.', 'Das ginge. Aber Tote zahlen doppelt.'], { id: 'anf_liste', c: () => F('anf_tot') && F('anf_ende') && !F('pass') })); }
 
   return { los, setz, nochmal, ueberspringen, frage, an, bild, ZO, FEU, KREIS, get Z() { return Z; }, get mund() { return MUND; }, get teile() { return { AUS, COL, M, LO, LU, DF }; },
-    /* Alles Gesprochene, für die Aufnahme: [Sprecher, Satz]; später = erst nach dem Anfang */
-    SAETZE: [['anf_dieb1', 'Zwölf. Jetzt muss er zahlen.'], ['anf_dieb2', 'Der hat noch Stiefel an.'], ['anf_dieb1', 'Die gehen nicht ab. Wirf.'], ['velten', 'Ruhe da unten.'], ['velten', 'Nicht schon wieder.'], ['velten', 'Leg dich wieder hin.'], ['held', 'Ich lebe.'], ['velten', 'Das sagen sie alle.'], ['velten', 'Tote bluten nicht.'], ['velten', 'Rot.'], ['velten', 'Im Buch stehen zwölf.'],
-      ['held', 'Lass mich drin.'], ['velten', 'Dann bist du tot, Junge. Benimm dich auch so.'], ['held', 'Streich mich.'], ['velten', 'Dann fehlt ihm einer. Nimm den Mantel. Mir wird nicht mehr kalt.'], ['wendel', 'Kalk im Haar, also aus der Grube.'], ['held', 'Ich bin gegangen.'], ['wendel', 'Und wie heißt einer, der geht?'], ['held', 'Wer liegt da unten?'], ['wendel', 'Um Mitternacht kommt der Fels, danach kommt Velten.']],
-    SPAETER: [['held', 'Wo ist Velten?'], ['wendel', 'Seine Stiefel stehen in der Grube. Zwölf Paar jetzt.'], ['held', 'Ich heiße David.'], ['dagna', 'Der ist tot. Steht hier.'], ['held', 'Dann lass einen Toten durch.'], ['dagna', 'Tote zahlen doppelt.']] };
+    barf,
+    /* was außerhalb der gewöhnlichen Gespräche gesagt wird, für die Aufnahme */
+    SAETZE: [['anf_kutscher', 'Siehst du die Lichter da unten? Das ist Karrow. Noch eine Stunde, dann hast du ein trockenes Bett.'], ['anf_kutscher', 'Drei Tage durch den Regen, für einen einzigen Brief? Was steht denn drin?'], ['anf_kutscher', 'Dann sage ich dir etwas umsonst, Junge: Vor dir haben drei Boten diesen Brief abgelehnt.'], ['anf_kutscher', 'Weil es gleich Mitternacht ist. Und um Mitternacht will hier oben keiner auf der Straße sein.'], ['anf_kutscher', 'Der Berg kommt! Halt dich fest!'],
+      ['anf_dieb1', 'Hemd, Gold, Stiefel. Mehr hat er nicht dabei.'], ['anf_dieb2', 'Du, der hier atmet noch.'], ['anf_dieb1', 'Ist mir gleich. Velten zahlt erst, wenn es zwölf Tote sind. Und wir haben nur elf.'], ['anf_dieb2', 'Und wenn er da unten aufwacht?'], ['anf_dieb1', 'Dann hat Velten ihn längst mit Kalk zugeschüttet. Los, wirf ihn zu den anderen.'],
+      ['velten', 'Ruhe da unten! Ich bin gleich fertig.'], ['velten', 'Nicht schon wieder.'], ['held', 'Kalk. Ich liege zwischen Toten, und da oben schüttet uns einer zu.'], ['held', 'Von da hinten kommt ein Luftzug. Dort muss es hinausgehen.'], ['held', 'Meine Füße brennen vom Kalk. Da an der Wand stehen Stiefel.'], ['held', 'Die passen. Dem hier nützen sie nichts mehr.']] };
 })();
+/* barfuß, bis er die Stiefel eines Toten trägt; Hufschlag im Vorspann */
+{ const d0 = G.dress; G.dress = function () { d0.call(this); const p = this.p; if (p && p.look && this.flag && Anfang.barf()) p.look = { ...p.look, boots: hex(0xa98a74) }; }; }
