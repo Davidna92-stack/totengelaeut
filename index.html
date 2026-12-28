@@ -259,16 +259,16 @@ select,textarea{background:#121110;border:1px solid #6d6454;border-radius:3px;mi
 <script>
 /* Lader: holt das ganze Spiel als eine Datei. Es startet vollständig oder gar nicht, nie mit fehlenden Teilen. */
 (() => {
-  const D = 'spiel-fbea7ad72b.js', N = +'92', $ = n => document.getElementById(n), warte = ms => new Promise(r => setTimeout(r, ms));
+  const D = 'spiel-994b90ba03.js', N = +'92', $ = n => document.getElementById(n), warte = ms => new Promise(r => setTimeout(r, ms));
   const hol = async i => {
     const ab = new AbortController(); let uhr = setTimeout(() => ab.abort(), 20000); try {
       const r = await fetch(D + (i ? '?n=' + i : ''), i ? { signal: ab.signal, cache: 'reload' } : { signal: ab.signal }); if (!r.ok) throw Error('Antwort ' + r.status);
-      const L = r.body && r.body.getReader ? r.body.getReader() : null; let t = ''; if (L) { const d = new TextDecoder(); let n = 0; for (;;) { const { done, value } = await L.read(); if (done) break; clearTimeout(uhr); uhr = setTimeout(() => ab.abort(), 20000); n += value.length; t += d.decode(value, { stream: true }); $('lb').style.width = Math.min(100, n / 3807945 * 100) + '%'; } t += d.decode(); } else t = await r.text();
+      const L = r.body && r.body.getReader ? r.body.getReader() : null; let t = ''; if (L) { const d = new TextDecoder(); let n = 0; for (;;) { const { done, value } = await L.read(); if (done) break; clearTimeout(uhr); uhr = setTimeout(() => ab.abort(), 20000); n += value.length; t += d.decode(value, { stream: true }); $('lb').style.width = Math.min(100, n / 3808351 * 100) + '%'; } t += d.decode(); } else t = await r.text();
       const T = JSON.parse(t); if (!T.f || T.f.length !== N) throw Error('unvollständig'); return T.f;
     } finally { clearTimeout(uhr); }
   };
   (async () => {
-    let T; for (let i = 0; !T; i++) try { T = await hol(i); } catch (e) { console.warn('Lader', i, e); $('lb').style.width = 0; $('tl').textContent = i < 3 ? 'Die Verbindung hakt, ich versuche es noch einmal …' : 'Keine Verbindung. Sobald das Netz wieder da ist, geht es von selbst weiter.'; await warte(Math.min(8000, 600 * (i + 1))); }
+    let T; for (let i = 0; !T; i++) try { T = await hol(i); } catch (e) { console.warn('Lader', i, e); $('lb').style.width = 0; $('tl').textContent = /Antwort 404/.test(e && e.message) ? 'Eine neue Fassung wird gerade verteilt. Es geht gleich von selbst weiter.' : i < 3 ? 'Die Verbindung hakt, ich versuche es noch einmal …' : 'Keine Verbindung. Sobald das Netz wieder da ist, geht es von selbst weiter.'; await warte(Math.min(8000, 600 * (i + 1))); }
     window.TEILE = 0; for (const [n, q] of T) { const s = document.createElement('script'); s.textContent = q + '\n;window.TEILE++;\n//# sourceURL=' + n; document.body.append(s); s.remove(); }
     if (window.TEILE !== N) { $('tl').textContent = 'Beim Start ist etwas schiefgegangen (Teil ' + window.TEILE + ' von ' + N + '). Bitte öffne das Spiel noch einmal.'; return; }
     /* Vorrat erst anmelden, wenn das Spiel steht: So stört er das Laden nicht */
