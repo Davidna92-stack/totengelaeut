@@ -67,3 +67,9 @@ Das Spiel wird als eine einzige Datei ausgeliefert (`spiel-….js`, erzeugt aus 
 - Gesprochene Sätze der Herren: künstliche Stimmen (Supertonic 3), beim Bau mit kNN-VC (MIT) und WavLM (Microsoft) auf die Klangfarbe derselben gemeinfreien Aufnahmen umgelegt; die Werkzeuge werden nicht mitgeliefert
 - Pestmaske, Gildenwaffen, Bogen, Köcher und Helme: eigene Netze, im Spiel berechnet
 - Beim Prüfen benutzt, nicht mitgeliefert: webgl-lint (Gregg Tavares, MIT)
+
+## Neu ab Fassung 20.5
+- Köpfe der Leute (`texturen/r_kr*`): abgewandelt aus der Microsoft Rocketbox Avatar Library (MIT, Text in `LIZENZEN.md`); jedes Gesicht ist verändert, keine echten Menschen
+- Kleider und Rüstungen (`texturen/r_q*`): eigene 3D-Schnitte über der freien Grundfigur von MakeHuman (CC0), Stoffe berechnet und nach ambientCG und Poly Haven (CC0); einzelne Zierteile aus freien Scans von Poly Haven (CC0)
+- Oberfläche (`texturen/u_*`): eigene Beschläge, berechnet mit Oberflächen von ambientCG (CC0): Metal046B, Metal047B, Metal048C, Leather033B, Leather014
+- Beim Bau benutzt, nicht mitgeliefert: astcenc (Arm, Apache License 2.0)
