@@ -16,7 +16,7 @@ G.phase2 = a => { const m = a.m; a.ph2 = 1; a.atk = null; a.stun = a.open = a.fr
     else if (d.deko === 'eis') R(22, () => { const [x, z] = um(9); G.part({ x, y: rnd(2, 4.4), z, vx: rnd(-.2, .2), vy: -.45, vz: rnd(-.2, .2), s: .030, r: .75, g: .9, b: 1.1, life: 4, soft: 1 }); });
     else if (d.deko === 'wurzel') R(12, () => { const [x, z] = um(9); G.part({ x, y: y(), z, vx: rnd(-.15, .15), vy: rnd(.02, .2), vz: rnd(-.15, .15), s: .034, r: .35, g: 1.2, b: .45, life: 4, soft: 1 }); });
     else if (d.deko === 'meer') R(14, () => { const [x, z] = um(9); G.part({ x, y: rnd(0, 2), z, vx: 0, vy: rnd(.3, .7), vz: 0, s: .032, r: .35, g: .95, b: .85, life: 3, soft: 1 }); });
-    else R(7, () => { const [x, z] = um(8); G.part({ x, y: y(), z, vx: rnd(-.12, .12), vy: rnd(-.05, .06), vz: rnd(-.12, .12), s: .020, r: .55, g: .48, b: .36, life: 5, soft: 1 }); });
+    else R(7, () => { const [x, z] = um(8); G.part({ x, y: y(), z, vx: rnd(-.12, .12), vy: rnd(-.05, .06), vz: rnd(-.12, .12), s: .010, r: .17, g: .15, b: .115, life: 5, soft: 1 }); });
     if (Math.random() < dt * 1.2) { const [x, z] = um(11); G.puff(x, .25, z, 1, d.hor.map(v => v * 3.2), .25, { o: .10, s: 1.6, ds: .5, life: 5 }); } return; }
   const nk = 1 - (G.dayK ?? 1), h = World.height(p.x, p.z), rot = typeof rotK === 'function' && p.z > 280 ? rotK(p.x, p.z) : 0, pass = p.z > 680 && p.z < 830 && h > 9 || h > 38;
   if (rot > .3) R(15 * rot, () => { const [x, z] = um(13), l = .35 + .65 * (1 - nk); G.part({ x, y: World.height(x, z) + rnd(3, 7), z, vx: rnd(.2, 1), vy: -.8, vz: rnd(-.3, .5), s: .07, r: .62 * l, g: .13 * l, b: .05 * l, o: .95, life: 6, k: 2, st: .55, rot: rnd(6), soft: 1 }); });

@@ -73,3 +73,7 @@ Das Spiel wird als eine einzige Datei ausgeliefert (`spiel-….js`, erzeugt aus 
 - Kleider und Rüstungen (`texturen/r_q*`): eigene 3D-Schnitte über der freien Grundfigur von MakeHuman (CC0), Stoffe berechnet und nach ambientCG und Poly Haven (CC0); einzelne Zierteile aus freien Scans von Poly Haven (CC0)
 - Oberfläche (`texturen/u_*`): eigene Beschläge, berechnet mit Oberflächen von ambientCG (CC0): Metal046B, Metal047B, Metal048C, Leather033B, Leather014
 - Beim Bau benutzt, nicht mitgeliefert: astcenc (Arm, Apache License 2.0)
+
+## Neu ab Fassung 20.6
+- Zugpferde (`texturen/r_zt*`): Kopf nach dem freien Scan »horse_head« von Poly Haven (CC0), Rumpf, Beine, Fell und Geschirr eigene Formen, eigene Bewegungen
+- Hände mit einzeln beweglichen Fingern, fallende Körper und Nachschwung der Arme (`fein.js`, `sturz.js`, `nachschwung.js`): eigene Berechnungen
