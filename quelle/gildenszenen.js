@@ -50,6 +50,8 @@
   const wechsel = function* (s, alt, neu) { s.schwarz(1, .28); yield s.warte(.34); G.p.look = neu; s.ton('cloth'); s.tut(G.p, 'knie'); s.schwarz(0, .5); yield s.warte(.5); };
   const rat = (g, alt) => los(BUEHNE[g](), function* (s) {
     const p = G.p, neu = p.look, chef = CHEF[g], P = stell(s, chef, LEUTE[g]), S = Gilden.SPR[g].filter(da); if (alt) p.look = alt; s.schwarz(1, .01); s.david({ x: -2.6, z: 0, yaw: D / 2, act: 'idle' }); s.kamera({ von: [-3.6, 1.95, 1.0], nach: [-1.6, 1.75, .75], blick: [3.2, 1.25, 0], t: 8 }); s.schwarz(0, 1.2); s.geht(p, 1.2, 0, 1.15); yield s.warte(2.2);
+    /* Wer die drei Proben hinter sich hat, steht hier nicht mehr allein (Drehbuch 100) */ if (g === 'wacht' && G.quests.gp_proben && G.quests.gp_proben.done) yield* reden(s, P, chef, 'Hinter dir stehen Osk, Ochs und Gebolf. Alle drei haben gefragt, ob sie dürfen.', { seite: .4 });
+    if (g === 'schilf' && G.quests.gs_proben && G.quests.gs_proben.done) yield* reden(s, P, chef, 'Setz dich. Der Lange hat schon gerückt.', { seite: .4 });
     yield* reden(s, P, chef, RUFT[g][0], { seite: .4 });
     for (const k of S) { const v = Gilden.st(k); yield* reden(s, P, k, RAT[k][v === 1 ? 0 : v < 0 ? 1 : 2], { act: v === 1 ? 'talk' : 'fold' }); }
     const n = Gilden.zahl(g); yield* reden(s, P, chef, RUFT[g][n > 2 ? 2 : 1], { seite: -.4 }); musik(g === 'lampe' ? 'gesang' : g === 'schilf' ? 'barde' : 'fernweh');

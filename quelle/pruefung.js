@@ -20,12 +20,14 @@ const Pruefung = {
   ende(gut, zaeh) {
     const s = this.an, p = G.p; this.an = null; G.cut = null; if (this.E) this.E.style.display = 'none'; if (G.mode === 'cut') G.mode = 'play'; if (s.wa) { s.L.forEach((a, i) => { a.foe = a.duel = a.drawn = 0; a.weapon = s.wa[i]; if (!s.siege[i]) delete G.flag[a.k + '_win']; if (a.act === 'knock' || a.st === 'knock') a.kt = Math.min(a.kt || 0, 3); else { a.st = 'routine'; a.arr = 0; } a.hp = Math.max(a.hp, Math.round(a.hpMax * .5)); }); p.hp = Math.max(p.hp, Math.round(p.hpMax * .3)); p.act = 'idle'; if (s.w && !p.eq.w) { p.eq.w = s.w; G.dress && G.dress(); } }
     if (gut) { set(s.id + '_gut'); if (zaeh) set(s.id + '_zaeh'); AU.bell && AU.bell(1); } else { set(s.id + '_weg'); } G.crime = 0; UI.dirty = 1; Content.plaene && Content.plaene(); },
-  tick() { const s = this.an; if (!s || !s.wa || G.mode !== 'play') return; const p = G.p, a = s.L[s.i]; if (Math.hypot(p.x - s.x, p.z - s.z) > this.RAUS) { UI.toast('Du bist weggelaufen.'); return this.ende(0, 0); } if (a.act === 'knock' || a.st === 'knock' || a.hp <= 0) this.naechster(); }
+  /* Mit Zeit: Wer so lange nicht verloren hat, hat gewonnen, auch wer nur ausgewichen ist (die Söldner: bis der Kessel kocht) */
+  balken(v, n) { if (GLX.TROCKEN) return; let e = this.Z; if (!e) { e = this.Z = document.createElement('div'); e.style.cssText = 'position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);width:220px;z-index:20;pointer-events:none;text-align:center;color:#e9dfc8;font:500 14px Alegreya,Georgia,serif;text-shadow:0 1px 3px #000'; e.innerHTML = '<span></span><div style="height:6px;margin-top:3px;border:1px solid rgba(217,164,65,.6);background:rgba(0,0,0,.5)"><i style="display:block;height:100%;background:#d9702c"></i></div>'; document.body.append(e); } e.style.display = v === null || G.mode !== 'play' ? 'none' : 'block'; if (v === null) return; const q = Math.round(v * 100); if (q === this.zv) return; this.zv = q; e.firstChild.textContent = n || 'Der Kessel'; e.querySelector('i').style.width = q + '%'; },
+  tick(dt) { const s = this.an; if (!s || !s.wa) { if (this.zv !== undefined && this.zv !== null) { this.balken(null); this.zv = null; } return; } if (s.o.zeit) { if (G.mode === 'play') { s.zt = (s.zt || 0) + (dt || 0); if (s.zt >= s.o.zeit) { set(s.id + '_zeit'); return this.ende(1, 0); } } this.balken(s.zt / s.o.zeit, s.o.zeitn); } if (G.mode !== 'play') return; const p = G.p, a = s.L[s.i]; if (Math.hypot(p.x - s.x, p.z - s.z) > this.RAUS) { UI.toast('Du bist weggelaufen.'); return this.ende(0, 0); } if (a.act === 'knock' || a.st === 'knock' || a.hp <= 0) this.naechster(); }
 };
 {
   const d0 = window.die; window.die = die = function (t, src) { if (Pruefung.an && Pruefung.an.wa && t.isP) return Pruefung.unten(); return d0.apply(this, arguments); };
   const u0 = G.use; G.use = function (id) { if (Pruefung.an && IT[id] && (/^(heil|mana)/.test(id) || IT[id].i === 'potion')) return UI.toast('Keine Tränke. So lautet die Regel.'); return u0.apply(this, arguments); };
-  const c0 = Content.tick; Content.tick = dt => { c0(dt); Pruefung.tick(); };
+  const c0 = Content.tick; Content.tick = dt => { c0(dt); Pruefung.tick(dt); };
 }
 /* Tod durch ein Gespräch: Er ist weg, seine offenen Quests verfallen, und das Tagebuch sagt es (Davids Regel 29.12., 17:27) */
 const Verlust = {

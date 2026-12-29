@@ -50,7 +50,9 @@ const Nachschwung = {
 
   /* genaue Lösung der gedämpften Feder über die Zeit t: C = [qq, qv, vq, vv] */
   C: new Float32Array(4),
-  feder(w, z, t, C = this.C) { const e = Math.exp(-z * w * t), d = w * Math.sqrt(Math.max(1e-4, 1 - z * z)), c = Math.cos(d * t), s = Math.sin(d * t) / d; C[0] = e * (c + z * w * s); C[1] = e * s; C[2] = -w * w * e * s; C[3] = e * (c - z * w * s); return C; },
+  /* STRAFF: Der Körper schwingt nicht nach wie Gummi (Davids Beschwerde, 29.12. 21:07: „geht wie ein Flummi, kämpft wie ein Flummi“). 0 = weich wie früher, 1 = kein Überschwingen. Tücher federn weiter mit feder0 */
+  STRAFF: .85, feder(w, z, t, C = this.C) { return this.feder0(w, z + (1 - z) * this.STRAFF, t, C); },
+  feder0(w, z, t, C = this.C) { const e = Math.exp(-z * w * t), d = w * Math.sqrt(Math.max(1e-4, 1 - z * z)), c = Math.cos(d * t), s = Math.sin(d * t) / d; C[0] = e * (c + z * w * s); C[1] = e * s; C[2] = -w * w * e * s; C[3] = e * (c - z * w * s); return C; },
   eins(d, i, C) { const q = d[i], v = d[i + 1]; d[i] = C[0] * q + C[1] * v; d[i + 1] = C[2] * q + C[3] * v; },
 
   /* ---------- Rumpf, Hüfte und Knie: gibt die Winkel mit Nachfedern zurück, die Pose selbst bleibt unberührt ---------- */
@@ -185,7 +187,7 @@ const Nachschwung = {
     if (!this.an || !a.near || a.rd) return this.NULL; const q = a.q4 || (a.q4 = { o: new Float32Array(10), d: new Float32Array(20), vf: 0, vs: 0, y: a.y, vy: 0, yr: 0, yaw: a.yaw, c: a.clock || 0 }), o = q.o, d = q.d, t = Math.min((a.clock || 0) - q.c, .125); q.c = a.clock || 0; if (!(t > 1e-4)) { if (t < 0) d.fill(0); return o; } const S = 1 / Math.sqrt(Math.max(.5, a.look && a.look.scale || 1)), kf = 1 - Math.exp(-t * 22);
     const yr = q.yr + (clamp(angDiff(q.yaw, a.yaw) / t, -9, 9) - q.yr) * kf, vy = q.vy + (clamp((a.y - q.y) / t, -9, 9) - q.vy) * kf, f = (a.vf || 0), s = (a.vs || 0), dy = clamp(yr - q.yr, -3, 3), df = clamp(f - q.vf, -2, 2), ds = clamp(s - q.vs, -2, 2), dv = clamp(vy - q.vy, -3, 3); q.yr = yr; q.vy = vy; q.vf = f; q.vs = s; q.yaw = a.yaw; q.y = a.y;
     d[1] += -df * .55 + dv * .30; d[3] -= dy * .34 + ds * .3; d[5] += -df * .35 + dv * .5; d[7] += Math.abs(dv) * .9 + Math.max(0, -df) * .4; for (let i = 0; i < 3; i++) { const w = 1 + i * .35; d[8 + i * 4 + 1] -= (dy * .55 + ds * .55) * w; d[10 + i * 4 + 1] += (df * .40 - dv * .55) * w; }
-    for (let i = 0; i < 10; i++) { this.eins(d, i * 2, this.feder(this.TF[i][0] * S, this.TF[i][1], t)); const g = this.TG[i]; o[i] = d[i * 2] = clamp(d[i * 2], i === 3 ? -.02 : -g, g); } return o;
+    for (let i = 0; i < 10; i++) { this.eins(d, i * 2, this.feder0(this.TF[i][0] * S, this.TF[i][1], t)); const g = this.TG[i]; o[i] = d[i * 2] = clamp(d[i * 2], i === 3 ? -.02 : -g, g); } return o;
   },
   /* Treffer am Tier: Der Kopf fliegt zur Seite, der Schwanz schlägt nach */
   tiertreffer(a, src, k) { const q = a.q4; if (!q) return; const m = 1 / Math.pow(a.look && a.look.scale || 1, 1.6), dx = a.x - src.x, dz = a.z - src.z, l = Math.hypot(dx, dz) || 1, s = Math.sin(a.yaw), c = Math.cos(a.yaw), vor = (dx * s + dz * c) / l, quer = (dx * c - dz * s) / l, v = clamp(k * m, .05, 2.4), d = q.d; d[1] -= vor * 3.4 * v; d[3] += quer * 4.2 * v; d[5] += 2.2 * v; d[7] += 5 * v; for (let i = 0; i < 3; i++) d[9 + i * 4] -= quer * 3 * v; },

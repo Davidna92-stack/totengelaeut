@@ -23,7 +23,7 @@ const Wahl = {
   zeig(a, W, dann) {
     if (G.talk !== a) return; clearTimeout(UI.at); UI.adv = null; const o = $('opts'), born = performance.now(); o.innerHTML = ''; o.scrollTop = 0; a.speaking = 0; G.heroSpeaks = 0; UI.who(a); $('talk').classList.add('wahl');
     const L = W.w.filter(q => { try { return !q.c || q.c(); } catch (e) { return false; } }), mehr = o.onscroll = () => UI.cl($('talk'), 'tiefer', o.scrollHeight - o.scrollTop - o.clientHeight > 8);
-    for (const q of L) { const b = document.createElement('button'), s = document.createElement('span'), n = (this.TON[q.s] || [''])[0]; s.textContent = q.t || q.z || 'Schweigen'; if (!q.t) b.className = 'still'; if (n) { const z = document.createElement('small'); z.className = 'ton'; z.textContent = n; s.append(z); } b.append(s); b.dataset.ton = q.s; b.onclick = e => { e && e.stopPropagation(); if (!window.TEST && performance.now() - born < 350) return; AU.play('ui'); o.innerHTML = ''; $('talk').classList.remove('wahl'); this.merk(a.k, q.s); dann(q); }; o.append(b); } mehr();
+    for (const q of L) { const b = document.createElement('button'), s = document.createElement('span'), n = (this.TON[q.s] || [''])[0]; s.textContent = q.t || q.z || 'Schweigen'; if (!q.t) b.className = 'still'; if (n) { const z = document.createElement('small'); z.className = 'ton'; z.textContent = n; s.append(z); } b.append(s); b.dataset.ton = q.s; b.onclick = e => { e && e.stopPropagation(); if (!window.TEST && performance.now() - born < 350) return; AU.play('ui'); o.innerHTML = ''; $('talk').classList.remove('wahl'); if (UI.offen) UI.offen.w--; this.merk(a.k, q.s); dann(q); }; o.append(b); } mehr();
   },
   /* alle Sätze einer Liste, auch die in den Antworten (für Vertonung und Prüfung) */
   alle(L) { const O = []; for (const s of L || []) if (typeof s === 'string') O.push(s); else if (s && s.w) for (const q of s.w) { if (q.t) O.push('>' + q.t); O.push(...this.alle(q.l)); } return O; }
@@ -32,7 +32,7 @@ const Wahl = {
   const l0 = UI.lines; UI.lines = function (a, L, done) {
     const i = L.findIndex(s => s && typeof s === 'object'); if (i < 0) return l0.call(this, a, L, done);
     const rest = L.slice(i + 1), weiter = () => { if (G.talk !== a) return; if (G.after || G.mode !== 'talk') return this.closeTalk(); rest.length ? this.lines(a, rest, done) : done(); };
-    const wahl = () => Wahl.zeig(a, L[i], q => this.lines(a, [...(q.t ? ['>' + q.t] : ['*held schau 1.1']), ...(q.l || [])], () => { if (q.f) q.f(); weiter(); }));
+    /* Gewählt ist gewählt: Bricht das Gespräch während der Reaktion ab, tritt die Wirkung der Antwort beim Schließen trotzdem ein (ui.js, closeTalk) */ const wahl = () => Wahl.zeig(a, L[i], q => { const O = UI.offen; if (O) O.q = q.f || null; this.lines(a, [...(q.t ? ['>' + q.t] : ['*held schau 1.1']), ...(q.l || [])], () => { if (O) O.q = null; if (q.f) q.f(); weiter(); }); });
     if (i) l0.call(this, a, L.slice(0, i), wahl); else wahl();
   };
   const c0 = UI.closeTalk; UI.closeTalk = function () { $('talk').classList.remove('wahl'); return c0.apply(this, arguments); };
