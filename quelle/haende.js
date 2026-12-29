@@ -56,7 +56,7 @@ const Haende = {
   ziel(a, act, c) {
     const H = this.H, h = Bew.zahl(a), L = a.look; let l = H.locker, r = H.locker, z = 0; if (act === 'dead' || act === 'knock' || act === 'sleep' || a.leiche) l = r = H.schlaff;
     else if (L.zomb) l = r = H.kralle; else if (a.tool || (a.drawn === 1 && a.weapon)) { r = H.griff; l = (a.wlen || 0) > 1.02 || a.kst === 0 ? H.griff : H.halb; }
-    else if (act === 'gebet' || act === 'segnet' || act === 'beten') l = r = H.flach; else if (act === 'hammer' || act === 'hackt' || act === 'nagelt' || act === 'blaest' || act === 'work' || act === 'brew' || act === 'loeffel' || act === 'drink' || act === 'fegen') { r = H.griff; l = act === 'work' ? H.griff : H.halb; }
+    else if (act === 'gebet' || act === 'segnet' || act === 'beten') l = r = H.flach; else if (act === 'hammer' || act === 'work' || act === 'brew' || act === 'loeffel' || act === 'drink' || act === 'fegen') { r = H.griff; l = act === 'work' ? H.griff : H.halb; }
     else if (act === 'punch' || act === 'punch2' || act === 'fight') l = r = H.faust; else if (act === 'run' || act === 'frun') l = r = H.halb; else if (act === 'krampf' || act === 'sitzkrampf' || act === 'claw' || act === 'frisst') l = r = H.kralle; else if (act === 'cast' || act === 'mage') { l = r = H.flach; } else if (act === 'fold') l = r = H.halb;
     else z = a.speaking ? .24 : .07; const q = a.hz0 || (a.hz0 = new Float32Array(8)); for (let i = 0; i < 4; i++) { const m = z && i < 3 ? z * (Math.sin(c * (a.speaking ? 2.3 : .5) + h + i) + Math.sin(c * (a.speaking ? 1.3 : .31) + h * 2)) * .5 : 0; q[i] = l[i] + m; q[4 + i] = r[i] + (z && i < 3 ? z * (Math.sin(c * (a.speaking ? 2.1 : .43) + h * 3 + i) + Math.sin(c * (a.speaking ? 1.1 : .27) + h * 5)) * .5 : 0); } return q;
   },

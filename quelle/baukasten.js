@@ -9,7 +9,7 @@ const BK = {
   /* begehbares Haus (Tür bei +z), Schlüssel k für Tagespläne und Truhen; Angaben wie bei house() */
   hs(k, o) { World.houses[k] = house(o); const S = (World.ziel || satz(o.z)).statics; S[S.length - 1].far = o.far || 280; return World.houses[k]; },
   /* Möbel einzeln: bed table bench shelf barrel crate counter hearth rug anvil forge rack */
-  moebel(b, art, x, z, ry = 0, extra) { const y = BK.H(x, z); b.push().at(x, y - .16, z, ry); furn(b, { x, z, ry, fl: 0 }, [art, 0, 0, 0, extra], y); b.pop(); },
+  moebel(b, art, x, z, ry = 0, extra) { const y = BK.H(x, z); b.push().at(x, y - .16, z, ry); furn(b, { x, z, ry }, [art, 0, 0, 0, extra], y); b.pop(); },
   satteldach(b, w, d, h, rh, c, wm, wc, e = .5) { const X = w / 2 + e, Z = d / 2 + e, y0 = h - e * rh / (d / 2); for (const s of [1, -1]) { b.mat(MAT.shingle, c).face([-X * s, y0 + .16, Z * s], [X * s, y0 + .16, Z * s], [X * s, h + rh + .16, 0], [-X * s, h + rh + .16, 0]); b.mat(MAT.wood, 0x5a4634).face([-X * s, h + rh, 0], [X * s, h + rh, 0], [X * s, y0, Z * s], [-X * s, y0, Z * s]).face([-X * s, y0, Z * s], [X * s, y0, Z * s], [X * s, y0 + .16, Z * s], [-X * s, y0 + .16, Z * s]); b.mat(MAT.beam, 0x4a3526).beam(X * s, y0 + .04, Z, X * s, h + rh + .1, 0, .14, .26).beam(X * s, y0 + .04, -Z, X * s, h + rh + .1, 0, .14, .26); b.mat(wm, wc).face([s * w / 2, h, s * d / 2], [s * w / 2, h, -s * d / 2], [s * w / 2, h + rh * .97, 0]); } },
   /* großes, geschlossenes Haus. o: e Stockwerke, stein 1, c Wandfarbe, r Dachfarbe, t Balkenfarbe, ov Auskragung je Stockwerk, g Gauben, chim 1, rh Dachhöhe, tuer 0 */
   bau(b, x, z, ry, w, d, h, o = {}) {

@@ -18,7 +18,7 @@ const Werte = {
   sparen() { return 1 - Math.min(.25, Math.floor(G.p.mpMax / 50) * .05); },
   leise() { return 1 - Math.min(.35, G.p.dex * .0035); },
   /* Höchster Anteil, den ein Hieb David nehmen darf: Härte, Boss, Stufenabstand */
-  grenze(t, src) { const h = G.opt.hart ?? 1, boss = src && src.m && src.m.boss, d = src && (src.mon || src.npc) ? Math.max(0, G.lvlOf(src) - t.lvl) : 0; return Math.min([.42, .50, .80][h], [.27, .34, .46][h] * (boss ? 1.22 : 1) + d * .055); /* nie mehr als die Hälfte mit einem Hieb, nur auf Gnadenlos (28.12.: 65 % auf Stufe 21) */ },
+  grenze(t, src) { const h = G.opt.hart ?? 1, boss = src && src.m && src.m.boss, d = src && (src.mon || src.npc) ? Math.max(0, G.lvlOf(src) - t.lvl) : 0; return Math.min(1, [.27, .34, .46][h] * (boss ? 1.22 : 1) + d * .055); },
   erdstoss(x, y, z) { const p = G.p; Wucht.einschlag(x, y, z, 1.9); G.shake = Math.max(G.shake, .5); AU.play('slam', 1); KLANG.spiel && KLANG.spiel('donner', .5, { r: .7 }); G.welle = { x, y, z, r: .3, k: .8, v: 12, bild: .6 }; Zauber.bodenring(x, y, z, [.8, .62, .4], 11, .55); for (const a of G.nah) { if (a === p || !Wucht.frei(a) || dist2(a, { x, z }) > 4.6) continue; const d = Math.hypot(a.x - x, a.z - z) || 1; hurt(a, (this.kraft(IT[p.eq.w]) + (IT[p.eq.w] || { d: 0 }).d) * .55, p, { heavy: 1, prall: 1 }); if (a.hp > 0 && Wucht.klein(a)) { a.fw = [(a.x - x) / d * 6, (a.z - z) / d * 6, .25]; Wucht.wirft(a); } } },
   blatt() { const p = G.p; let h = '<h3>Was dein Können bringt</h3><div class="wst">'; for (const k in this.STUFEN) { h += `<div><b>${this.NAME[k]} ${p[k]}</b>`; for (const [ab, n, x] of this.STUFEN[k]) h += `<p class="${p[k] >= ab ? 'an' : ''}"><i>${ab}</i><span><b>${n}</b> ${x}</span></p>`; h += '</div>'; } return h + '</div>'; }
 };

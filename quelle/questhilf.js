@@ -20,8 +20,8 @@ window.QB = {
   },
   weg(k) { set('weg_' + k); Content.plaene && Content.plaene(); },
   tick(dt) {
-    if ((this.lief += dt) < .5) return; this.lief = 0; if (G.mode !== 'play') return; const w3 = typeof Welt3 !== 'undefined' && Welt3.an(); /* in der dritten Welt beginnt nichts Altes mehr von selbst */
-    for (const [id, ok, f] of this.W) if (!F(id) && (!w3 || /^w3/.test(id)) && ok()) { set(id); f(); }
+    if ((this.lief += dt) < .5) return; this.lief = 0; if (G.mode !== 'play') return;
+    for (const [id, ok, f] of this.W) if (!F(id) && ok()) { set(id); f(); }
     for (const id in this.G) if (F(id) && !F(id + '_tot') && !G.actors.some(a => a.tag === id && a.hp > 0)) { set(id + '_tot'); this.G[id].f(); }
   },
 };
