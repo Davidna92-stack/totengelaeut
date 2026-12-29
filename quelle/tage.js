@@ -41,7 +41,7 @@ const Tage = {
   wache3: 8.5 @2,97.5,0/guard>2,97.5>-12,96.8 | 11.25 bank:barracks.0.0/sit:ess | 12.25 bei:rolf.-1/idle+korb | 13.25 @-20,95,1.57/guard | 17 @20,95,-1.57/guard>20,95>33,95.6 | 21 bei:ruben.1/idle:frier | 22.5 @0,92,3.14/guard | 2 bett:barracks.4
   rolf: 5.5 @-48.5,91.6,-1.57/guard | 9 @-48.7,92.4,-1.57/guard>-48.7,92.4>-48.7,97.4 | 12.25 @-48.5,91.6,-1.57/idle:ess | 13.25 @-48.5,91.6,-1.57/fold | 17 @-48.5,91.6,-1.57/guard | 22 @-48.5,91.6,-1.57/idle:frier
   dagna: 5.5 @48.5,98.4,1.57/guard | 9.5 @48.7,97.6,1.57/guard>48.7,97.6>48.7,92.8 | 12 @48.5,98.4,1.57/idle:ess | 13 @48.5,98.4,1.57/fold | 17.5 @48.5,98.4,1.57/guard | 23 @48.5,98.4,1.57/idle:frier
-  isolde: 5.5 tuer:barracks.1/idle:streck | 6 barracks(4.5,1.6,0)/fold | 8 @9,107,3.14/fold | 10 barracks(4.5,1.6,0)/idle:schreib | 12.5 bank:barracks.1.0/sit:ess | 13.5 barracks(4.5,1.6,0)/fold | 16 bei:osk.1/fold | 18 barracks(4.5,1.6,0)/fold | 20.5 @9,107,3.14/guard | 23 bett:barracks.3
+  isolde: 5.5 tuer:barracks.1/idle:streck | 6 barracks(4.5,1.6,0)/fold | 8 @9,107,3.14/fold | 10 barracks(4.5,1.6,0)/idle:schreib | 12.5 barracks(4.5,1.6,0)/idle:ess | 13.5 barracks(4.5,1.6,0)/fold | 16 bei:osk.1/fold | 18 barracks(4.5,1.6,0)/fold | 20.5 @9,107,3.14/guard | 23 bett:barracks.3
   osk: 6.5 @5.5,123.5,0/idle:streck | 7 @5.5,123.5,0/fold | 12.5 bank:barracks.1.1/sit:ess | 13.5 @5.5,123.5,0/fold | 18.5 rack:barracks.0/work:wetz | 20 tuer:barracks.-1/idle:trink | 22.5 bett:barracks.1
   gesa: 6.25 tuer:werk.-1/idle:streck | 7 gesa/fold | 12.5 b1b/sit:ess | 13.5 gesa/idle | 18.5 bei:falko.-1/idle:trink | 21 tisch:werk.0.s/work:naeh | 23 bett:werk.0
   falko: 9 tuer:herberge.-1/idle:streck | 9.5 @-8.4,103.6,2.6/idle | 13 @-1.6,81.5,.4/ground:ess | 14.5 @-8.4,103.6,2.6/idle | 17 tavern(-1.6,1.6,.3)/idle | 1 bett:herberge.0
@@ -265,6 +265,7 @@ Object.assign(Tage, {
   /* Abschnitt von k zur Stunde h, für »bei:« */
   zeile(k, h) { const L = this.T[k]; if (!L) return null; let b = null, bh = -1, l = null, lh = -1; for (const s of L) { const a = parseFloat(s); if (a <= h && a > bh) { bh = a; b = s; } if (a > lh) { lh = a; l = s; } } const s = b || l; return / bei:/.test(s) ? null : this.lies(s, k); },
   einrichten() {
+    /* Leute aus den Drehbüchern bringen ihren Tag selbst mit */ if (!this.zu) { this.zu = 1; this.TAG += window.TAGZU || ''; this.ALT += window.ALTZU || ''; }
     this.T = this.text(this.TAG); this.fehler = []; for (const k in this.T) { if (!NPC[k]) { this.fehler.push(k + ' fehlt'); continue; } try { const d = this.T[k].map(s => this.lies(s, k)); if (NPC[k].alt && NPC[k].day0) NPC[k].day0 = d; NPC[k].day = d; } catch (e) { this.fehler.push(k + ': ' + e.message); } }
     const A2 = this.text(this.ALT); for (const q in A2) { const [k, i] = q.split('.'), a = NPC[k] && NPC[k].alt && NPC[k].alt[+i]; if (!a) { this.fehler.push(q + ' fehlt'); continue; } try { a[1] = A2[q].map(s => this.lies(s, k)); } catch (e) { this.fehler.push(q + ': ' + e.message); } }
     if (this.fehler.length) console.warn('Tage', this.fehler.join(' · '));

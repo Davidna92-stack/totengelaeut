@@ -22,7 +22,7 @@ const Ziel = (() => {
     klang: [[/lag eine Stimmgabel|Othmar möchte/, 'othmar'], [/weiß nur, dass/, () => ['falko', P.circle]], [/./, P.circle]],
     schatz: [[/Windmühle lag/, offen1(ding('sz'), [6, 31])], [/Steg südlich|dritte Teil/, offen1(ding('sz'), P.circle)], [/Kasse des/, 'jobst'], [/./, offen1(ding('sz'), [-90, 113])]],
     kopf: [[/./, () => { const l = G.actors.filter(a => a.mon && ['volkmar', 'rostzahn', 'scherenmutter'].includes(a.k) && a.hp > 0 && a.st !== 'dead').map(a => [a.x, a.z]); return l.length ? l : 'yrsa'; }]],
-    pilger: [[/trägt die Asche|haben die Dornen/, 'emmeram'], [/./, P.kapelle]], faust: [[() => !G.flag.kunz_win, 'kunz'], [() => !G.flag.ulf_win, 'ulf'], [() => !G.flag.brock_win, 'brock'], [/./, 'tjark']],
+    pilger: [[/trägt die Asche|haben die Dornen/, 'emmeram'], [/./, P.kapelle]], faust: [[() => !G.flag.d_tjark_faust && !G.flag.bruno_ok, 'bruno'], [() => !G.flag.d_tjark_faust, 'tjark'], [() => !G.flag.kunz_win, 'kunz'], [() => !G.flag.ulf_win, 'ulf'], [() => !G.flag.brock_win, 'brock'], [/./, 'tjark']],
     schmuggel: [[/alle drei|eingekochtes/, ['egil', 'hinnerk']], [/./, offen1(ding('sm'), 'egil')]],
     grenze: [[/Berta streitet/, 'veit'], [/Schäfer Veit hat/, ['berta', 'grete']], [/Grete will|wirklich versetzt/, 'berta'], [/./, offen1(ding('stein'), [-84, 140])]],
     meiler: [[/ist tot/, ['rasmus', 'ilse', 'quendel']], [/Werk von/, P.asche], [/./, offen1(tier('assel'), P.koehler)]],

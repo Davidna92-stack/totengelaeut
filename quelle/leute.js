@@ -48,3 +48,5 @@ Object.assign(Menschen, {
 });
 for (const q of [Menschen.M, Menschen.W]) { q.leib = q.leib.filter(n => KLEID.hat(n)); q.kopf = q.kopf.filter(n => KLEID.hat('k' + n)); if (!q.leib.length) q.leib = ['']; if (!q.kopf.length) q.kopf = ['']; }
 Menschen.setz(); Menschen.haupt(); Menschen.ruest();
+/* Leute aus den Drehbüchern: Kleid und Kopf aus dem Vorrat der Statisten (bau/autor/neubau.js) */
+for (const k in window.ENGZU || {}) { const [e, g] = window.ENGZU[k]; Menschen.ENG[k] = e; if (NPC[k]) NPC[k].look = { ...Menschen.kleide(NPC[k].look, k), scale: g || 1 }; }

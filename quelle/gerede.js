@@ -38,7 +38,7 @@ const Gerede = {
     /* ---------- Höfe, Wald und See ---------- */
     ['berta', 'joss', ['Joss, wer hat den Speck gegessen?', 'Die Ratten.', 'Mit einem Messer?', 'Das sind die gefährlichen.']],
     ['lisbeth', 'veit', ['Wie viele Schafe hast du heute, Veit?', 'Zwanzig.', 'Gestern waren es neunzehn.', 'Ich weiß. Ich traue mich nicht nachzusehen, welches neu ist.']],
-    ['veit', 'joss', ['Fehlt dir Pim, Joss?', 'Er schuldet mir noch zwei Kupferstücke.', 'Das war nicht meine Frage.', 'Doch. Ich sehe jeden Abend nach, ob sie auf der Schwelle liegen.']],
+    ['veit', 'joss', ['Fehlt dir Pim, Joss?', 'Er schuldet mir noch zwei Kupferstücke.', 'Das war nicht meine Frage.', 'Doch. Ich sehe jeden Abend nach, ob sie auf der Schwelle liegen.'], () => !F('joss_pim') && !F('rt_grab') && !F('rt_brand')],
     ['berta', 'veit', ['Warum stehen die Schafe alle in einer Ecke?', 'Sie mögen die andere nicht mehr.', 'Seit wann?', 'Seit dort nachts einer steht und auch keiner von uns ist.']],
     ['joss', 'berta', ['Berta, es regnet in die Scheune.', 'Dann stell einen Eimer hin.', 'Der Eimer ist voll.', 'Dann trink aus und stell ihn wieder hin.'], 'regen'],
     ['grete', 'ulf', ['Der Zaun steht schief, Ulf.', 'Nein. Der Hof steht schief.', 'Seit wann denn?', 'Seit der Grenzstein läuft.']],
