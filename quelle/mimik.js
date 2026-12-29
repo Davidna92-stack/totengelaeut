@@ -22,11 +22,15 @@ const Miene = {
 };
 /* Lidschlag in unregelmäßigen Abständen, Blick in kurzen Sprüngen, Mund nach der Aufnahme */
 window.faceFx = (a, act, dt) => {
-  const f = a.fx || (a.fx = new Float32Array(4)), c = a.clock || 0, sp = a.isP ? G.heroSpeaks && G.mode === 'talk' : a.speaking; let bl = 0;
+  const f = a.fx || (a.fx = new Float32Array(4)), c = a.clock || 0, sp = redet(a); let bl = 0;
   if (act === 'sleep') bl = 1; else if (act === 'dead') bl = .55; else if (a.hitT > 0) bl = .9; else { if (a.blT === undefined || a.blT < c - 1.2) a.blT = c + rnd(.6, 4.5); const u = c - a.blT; if (u >= 0) { bl = u < .07 ? u / .07 : u < .11 ? 1 : Math.max(0, 1 - (u - .11) / .13); if (u > .24) a.blT = c + (Math.random() < .14 ? .12 : rnd(1.4, sp ? 3.6 : 6)); } } f[0] = bl;
-  let m; const pg = sp ? VO.pegel() : -1; if (pg >= 0) m = Math.pow(pg, .75); else if (sp) m = Math.max(0, Math.sin(c * 13.1) * .5 + Math.sin(c * 21.7 + 1) * .35 + .28) * (Math.sin(c * 2.3) > -.82 ? 1 : 0); else m = SWING[act] ? .55 : a.hitT > 0 ? .8 : act === 'dead' ? .34 : a.mund || 0; f[1] += (Math.min(1, m) - f[1]) * Math.min(1, dt * 26);
+  let m; const pg = !sp ? -1 : VO.wartet() ? 0 : VO.pegel(); if (pg >= 0) m = Math.pow(pg, .75); else if (sp) m = Math.max(0, Math.sin(c * 13.1) * .5 + Math.sin(c * 21.7 + 1) * .35 + .28) * (Math.sin(c * 2.3) > -.82 ? 1 : 0); else m = SWING[act] ? .55 : a.hitT > 0 ? .8 : act === 'dead' ? .34 : a.mund || 0; f[1] += (Math.min(1, m) - f[1]) * Math.min(1, dt * 26);
   if (a.blkT === undefined || a.blkT < c - 6) a.blkT = c; if (c >= a.blkT) { a.blkT = c + rnd(.5, sp ? 3.2 : 2.4); const w = sp || a.foe ? .35 : 1; a.blx = rnd(-.0040, .0040) * w; a.bly = rnd(-.0014, .0010) * w; } f[2] += ((a.blx || 0) - f[2]) * Math.min(1, dt * 30); f[3] += ((a.bly || 0) - f[3]) * Math.min(1, dt * 30); return f;
 };
-{ const s0 = VO.say; VO.say = function (k, look, text, done, vol) { const a = k === 'held' ? G.p : G.npc && G.npc[k]; if (a) Miene.setze(a, String(text || '')); return s0.call(this, k, look, text, done, vol); }; }
+{ const s0 = VO.say; VO.say = function (k, look, text, done, vol) { const a = k === 'held' ? G.p : G.npc && G.npc[k]; if (a) Miene.setze(a, String(text || '')); const r = s0.call(this, k, look, text, done, vol); if (r) { this.wer = k; this.werId = this.id; } return r; }; }
+/* Eine Regel für alle, auch für David: Wessen Stimme läuft, dessen Mund bewegt sich. Im Gespräch, in jeder Szene und bei Rufen unterwegs. Solange die Aufnahme noch lädt, bleibt der Mund zu */
+VO.redner = function () { return this.werId === this.id && this.werId ? this.wer : null; };
+VO.wartet = function () { return !this.src && !this.cur && !!this.redner(); };
+window.redet = a => !!(a.speaking || a.isP && G.heroSpeaks && G.mode === 'talk' || (w => w && w === (a.isP ? 'held' : a.k))(VO.redner()));
 { const s1 = G.say; if (s1) G.say = (a, t, ...r) => { if (a && a.rig === 'human' && typeof t === 'string') Miene.setze(a, t); return s1(a, t, ...r); }; }
 { const d0 = Leben.dazu; Leben.dazu = function (a, T, act, c, dt, hieb) { d0.call(this, a, T, act, c, dt, hieb); const q = a.kn; if (q) { q.t += dt; const w = smooth(0, .2, q.t) * (1 - smooth(.9, 1.3, q.t)); if (q.k === 1) T[J.hx] += Math.sin(q.t * 9) * .16 * w; else T[J.hy] += Math.sin(q.t * 10) * .24 * w; if (q.t > 1.3) a.kn = null; } }; }

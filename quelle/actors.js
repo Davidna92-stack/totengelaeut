@@ -368,7 +368,7 @@ const AIR = { roll: 1, dead: 1, knock: 1, sleep: 1, swim: 1, jump: 1, sit: 1, gr
 
 /* Mimik: Lidschlag, Blickrichtung, Mundbewegung beim Sprechen */
 function faceFx(a, act, dt) {
-  const f = a.fx || (a.fx = new Float32Array(4)), c = a.clock + (a.gp || 0) * 9; const b = c % 3.7, b2 = c % 11.3; let bl = b < .16 ? Math.sin(b / .16 * Math.PI) : b2 > .2 && b2 < .34 ? Math.sin((b2 - .2) / .14 * Math.PI) : 0; if (act === 'sleep' || act === 'dead') bl = 1; else if (a.hitT > 0) bl = .7; const sp = a.isP ? G.heroSpeaks && G.mode === 'talk' : a.speaking;
+  const f = a.fx || (a.fx = new Float32Array(4)), c = a.clock + (a.gp || 0) * 9; const b = c % 3.7, b2 = c % 11.3; let bl = b < .16 ? Math.sin(b / .16 * Math.PI) : b2 > .2 && b2 < .34 ? Math.sin((b2 - .2) / .14 * Math.PI) : 0; if (act === 'sleep' || act === 'dead') bl = 1; else if (a.hitT > 0) bl = .7; const sp = redet(a);
   const m = sp ? Math.max(0, Math.sin(c * 13.1) * .5 + Math.sin(c * 21.7 + 1) * .35 + .28) * (Math.sin(c * 2.3) > -.82 ? 1 : 0) : SWING[act] ? .55 : a.hitT > 0 ? .8 : act === 'dead' ? .3 : a.mund || 0; f[0] = bl; f[1] += (Math.min(1, m) - f[1]) * Math.min(1, dt * 24); const k = Math.floor(c * .7), gx = (hash2(k, 3) - .5) * .0052 * (sp ? .4 : 1), gy = (hash2(k, 7) - .5) * .0024; f[2] += (gx - f[2]) * Math.min(1, dt * 26); f[3] += (gy - f[3]) * Math.min(1, dt * 26); return f;
 }
 /* Davids Gesicht bewegt sich über Knochen: Kiefer, Lider, Augen. Drehpunkte in der Ruhelage, relativ zum Hals. */

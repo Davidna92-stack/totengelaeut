@@ -88,7 +88,7 @@ const Fein = {
   /* jeder Finger an seiner eigenen Feder: der kleine träge, der Zeigefinger flink. Schwung der Hand, Schwere und kleine Unruhe kommen dazu */
   FW: [17, 15.5, 14, 12.5, 15],
   finger(a, M, act, c, dt, S) {
-    const h = a.fh || (a.fh = { q: new Float32Array(40), v: new Float32Array(40), ok: 0, n: Bew.zahl(a) }), Z = this.ziel(a, act), t = Math.min(dt, .1), red = a.speaking || a.isP && G.heroSpeaks && G.mode === 'talk' ? 1 : 0, ns = a.ns && a.ns.nah ? a.ns.d : null, tot = a.hp <= 0 || act === 'sleep';
+    const h = a.fh || (a.fh = { q: new Float32Array(40), v: new Float32Array(40), ok: 0, n: Bew.zahl(a) }), Z = this.ziel(a, act), t = Math.min(dt, .1), red = redet(a) ? 1 : 0, ns = a.ns && a.ns.nah ? a.ns.d : null, tot = a.hp <= 0 || act === 'sleep';
     for (let k = 0; k < 2; k++) {
       const P = Z[k], m = M[k ? 9 : 6], s = k ? -1 : 1, fest = P === this.H.locker || P === this.H.auf || P === this.H.schlaff ? 0 : P === this.H.halb ? .5 : 1, frei = 1 - fest; /* Handfläche nach unten: Die Finger hängen; nach oben: sie legen sich zurück */ const sch = clamp(m[1] * s / S, -1, 1) * .26 * frei, zug = ns ? ns[Nachschwung.FI + k] : 0;
       for (let f = 0; f < 5; f++) {

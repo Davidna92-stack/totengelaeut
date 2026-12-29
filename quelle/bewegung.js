@@ -33,7 +33,7 @@ const Bew = {
     const D = BEWD.steh, h = this.zahl(a), t = c + h * .37; let n = 0, arme = 1, rumpf = 1, bein = 0; let g = 0; const s = this.art(a); if (a.look.trunk) arme = .5;
     if (act === 'idle' || act === 'fold' || act === 'guard') { n = a.wund && a.hp > 0 ? 0 : s === 'zomb' ? 0 : this.RUHE[s] || s; if (act !== 'idle') { arme = 0; rumpf = .7; } else rumpf = arme = .85; }
     else if (act === 'schau') n = 'schau';
-    else if (act === 'talk') { if (a.speaking || a.isP && G.heroSpeaks) { /* Beim Reden bleiben die Hände ruhig. Zwei von drei Leuten setzen alle zehn bis fünfzehn Sekunden eine kleine Geste */ n = 'rede1'; if (!a.isP && h % 3) { const z = t % (10 + h % 6) - 1.5; g = .34 * smooth(0, .6, z) * (1 - smooth(1.7, 2.5, z)); } } else n = this.RUHE[s] || (D[s] ? s : 'last'); }
+    else if (act === 'talk') { if (redet(a)) { /* Beim Reden bleiben die Hände ruhig. Zwei von drei Leuten setzen alle zehn bis fünfzehn Sekunden eine kleine Geste */ n = 'rede1'; if (!a.isP && h % 3) { const z = t % (10 + h % 6) - 1.5; g = .34 * smooth(0, .6, z) * (1 - smooth(1.7, 2.5, z)); } } else n = this.RUHE[s] || (D[s] ? s : 'last'); }
     if (!n || !D[n]) return 0; this.spiel(T, D[n], t, arme, rumpf, bein); if (a.alt1) { T[J.sx] += .14; T[J.hx] -= .10; } if (g > .01) this.spiel(T, D.rede2, t, g, g * .4, 0, this.C);
     if (a.gru) { a.gru.t += dt; const o = BEWD.ein[a.gru.k], u = a.gru.t, l = o.n / o.f, w = smooth(0, .3, u) * (1 - smooth(l - .45, l, u)); if (u >= l) a.gru = null; else { const R = this.nimm(o, u * o.f, this.C, 0); for (let k = 5; k < 19; k++) if (o.j[k] >= 0) T[o.j[k]] += (R[k] - T[o.j[k]]) * w; } } return 1;
   },
