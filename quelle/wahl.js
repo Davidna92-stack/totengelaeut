@@ -32,7 +32,7 @@ const Wahl = {
   const l0 = UI.lines; UI.lines = function (a, L, done) {
     const i = L.findIndex(s => s && typeof s === 'object'); if (i < 0) return l0.call(this, a, L, done);
     const rest = L.slice(i + 1), weiter = () => { if (G.talk !== a) return; if (G.after || G.mode !== 'talk') return this.closeTalk(); rest.length ? this.lines(a, rest, done) : done(); };
-    /* Gewählt ist gewählt: Bricht das Gespräch während der Reaktion ab, tritt die Wirkung der Antwort beim Schließen trotzdem ein (ui.js, closeTalk) */ const wahl = () => Wahl.zeig(a, L[i], q => { const O = UI.offen; if (O) O.q = q.f || null; this.lines(a, [...(q.t ? ['>' + q.t] : ['*held schau 1.1']), ...(q.l || [])], () => { if (O) O.q = null; if (q.f) q.f(); weiter(); }); });
+    /* Gewählt ist gewählt: Bricht das Gespräch während der Reaktion ab, tritt die Wirkung der Antwort beim Schließen trotzdem ein (ui.js, closeTalk) */ const wahl = () => Wahl.zeig(a, L[i], q => { const O = UI.offen; if (O) { O.q = q.f || null; if (q.f && String(q.f).includes('delete G.flag[' + JSON.stringify(O.id))) O.noch = 1; /* „= nochmal“ unter einer Antwort: Die Frage bleibt offen, auch wenn sie erst am Ende als gestellt gilt */ } this.lines(a, [...(q.t ? ['>' + q.t] : ['*held schau 1.1']), ...(q.l || [])], () => { if (O) O.q = null; if (q.f) q.f(); weiter(); }); });
     if (i) l0.call(this, a, L.slice(0, i), wahl); else wahl();
   };
   const c0 = UI.closeTalk; UI.closeTalk = function () { $('talk').classList.remove('wahl'); return c0.apply(this, arguments); };

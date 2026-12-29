@@ -312,7 +312,7 @@ void main(){vec2 w=iT.xz+iX.xz*aP.x+iZ.xz*aP.y;float h=ho(w),e=.35;vN=normalize(
   /* Lichtformel des Motors als Funktion: So sind Möbel genau so beleuchtet wie Wände und Leute, auch wenn sich das Licht dort ändert */
   N.motorlicht = () => { const a = FS_MAIN.indexOf('uniform int uTaps;'), b = FS_MAIN.indexOf('void main(){', a), c = FS_MAIN.indexOf('vec3 L=uNight>.5?uMoonDir:uSunDir;float nl=dot(N,L);', b), d = FS_MAIN.lastIndexOf('}'); return a < 0 || b < 0 || c < 0 ? null : FS_MAIN.slice(a, b) + 'void motorlicht(vec3 N,vec3 V,vec3 c,float rough,float metal,float ao,float trans,float dist){int m=0;float alpha=1.,hk=0.,au=0.;vec3 em=vec3(0.);' + FS_MAIN.slice(c, d).replace(/vF\*\.85/g, '0.') + '}\n'; };
   /* Halmbild: merkt sich in halber Auflösung, wo Gras und Kräuter stehen. Die Verdeckung lässt diese Punkte aus, sonst liegt um jeden Halm ein dunkler Fleck (engine.js, FS_AO) */
-  const FS_HALMBILD = KOPF + EIN + `uniform highp sampler2D uDep;uniform vec4 uPj;void main(){if(texture(uKa,vec3(vU,vL)).a<.18)discard;float a=uPj.z/(gl_FragCoord.z*2.-1.+uPj.w),b=uPj.z/(texelFetch(uDep,ivec2(gl_FragCoord.xy)*2,0).r*2.-1.+uPj.w);if(a>b*1.012+.05)discard;o=vec4(1.);}`;
+  const FS_HALMBILD = KOPF + EIN + `uniform highp sampler2D uDep;uniform vec4 uPj;void main(){if(texture(uKa,vec3(vU,vL)).a<.10)discard;float a=uPj.z/(gl_FragCoord.z*2.-1.+uPj.w),b=uPj.z/(texelFetch(uDep,ivec2(gl_FragCoord.xy)*2,0).r*2.-1.+uPj.w);if(a>b*1.012+.05)discard;o=vec4(1.);}`;
   N.fs_halmbild = FS_HALMBILD; N.fs_laub = FS_LAUB; N.quell = { KOPF, EIN, LICHT, BLENDE: LICHT.slice(LICHT.indexOf('uniform float uAc;')), VS, FS_HOLZ, FS_FELS, FS_FERN, VS_FERN };
   /* ein Netz: 32 Byte je Punkt */
   N.netz = (d, idx, zwei) => {
